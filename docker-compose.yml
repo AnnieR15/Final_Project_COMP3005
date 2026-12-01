@@ -1,0 +1,25 @@
+# PostgreSQL for local development.
+#   docker compose up -d      start the database
+#   docker compose down       stop it (data is kept in the pgdata volume)
+#   docker compose down -v    stop it and delete all data
+services:
+  db:
+    image: postgres:16
+    container_name: fitness_club_db
+    environment:
+      POSTGRES_USER: fitness
+      POSTGRES_PASSWORD: fitness
+      POSTGRES_DB: fitness_club
+    ports:
+      # Host port 5433 so it never clashes with another PostgreSQL on 5432.
+      - "5433:5432"
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U fitness -d fitness_club"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+
+volumes:
+  pgdata:

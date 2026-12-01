@@ -1,0 +1,448 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Health and Fitness Club Management System: ER model, mapping and normalization</title>
+<!--
+  SOURCE of docs/ERD.pdf. Edit this file, then run:  python docs/build_docs.py
+  The {{...}} markers are filled in by that script (diagram and schema tables).
+-->
+<style>
+  @page { size: letter; margin: 16mm 15mm; }
+  @page wide { size: letter landscape; margin: 9mm; }
+  body { font-family: "Segoe UI", Arial, Helvetica, sans-serif; font-size: 10.5pt; line-height: 1.45; color: #1f2933; max-width: 1000px; margin: 0 auto; padding: 0 12px; }
+  h1 { font-size: 20pt; margin: 0 0 4px; }
+  h2 { font-size: 14pt; margin: 22px 0 8px; padding-bottom: 3px; border-bottom: 1.5px solid #1f2933; break-after: avoid; }
+  h3 { font-size: 11.5pt; margin: 16px 0 6px; break-after: avoid; }
+  p { margin: 6px 0; }
+  ul, ol { margin: 6px 0; padding-left: 22px; }
+  li { margin: 2px 0; }
+  table { border-collapse: collapse; width: 100%; font-size: 9.5pt; margin: 6px 0 10px; }
+  th, td { border: 1px solid #cbd2d9; padding: 3px 6px; text-align: left; vertical-align: top; }
+  th { background: #eef2f7; }
+  tr { break-inside: avoid; }
+  code, pre { font-family: Consolas, "Courier New", monospace; font-size: 9pt; }
+  pre { background: #f5f7fa; border: 1px solid #e4e7eb; padding: 8px 10px; white-space: pre-wrap; break-inside: avoid; margin: 6px 0 10px; }
+  .meta { color: #52606d; margin: 2px 0; }
+  .diagram { page: wide; break-before: page; break-after: page; }
+  .diagram svg { width: 100%; height: 174mm; display: block; }
+  .relation { break-inside: avoid; margin-bottom: 12px; }
+  .notation { font-family: Consolas, "Courier New", monospace; font-size: 9.5pt; margin: 10px 0 3px; }
+  .constraints { font-size: 9pt; margin: 0 0 4px; }
+  .todo { border: 1.5px dashed #b7791f; background: #fffaf0; padding: 8px 12px; margin: 8px 0; break-inside: avoid; }
+  .todo b { color: #8a5a0b; }
+</style>
+</head>
+<body>
+
+<h1>Health and Fitness Club Management System</h1>
+<p class="meta">COMP 3005 final project: ER model, ER-to-relational mapping, normalization, ORM notes</p>
+<p class="meta">Team of 2. Team members: <i>add both names and student numbers</i></p>
+<p class="meta">Demo video: <i>add the unlisted link before submitting</i></p>
+<p class="meta">Generated 2026-11-28 from the ORM entity classes in <code>models/</code>.</p>
+
+<div class="todo"><b>Draft.</b> Sections 3.3 and 4.2 and one row of 3.4 cover the scheduling tables and are still to be reviewed or written by Person B. Each is marked with a box like this one. Remove this notice when they are done.</div>
+
+<h2>Contents</h2>
+<ol>
+  <li>ER diagram</li>
+  <li>Entities, relationships and design assumptions</li>
+  <li>ER-to-relational mapping</li>
+  <li>Normalization</li>
+  <li>ORM integration (bonus)</li>
+</ol>
+
+<p>The model has <b>14 entity types</b> and <b>16 relationship types</b> (a team of two needs at least 8 of each). It maps to <b>15 tables</b>: one per entity type, plus one for the many-to-many relationship <code>registers_for</code>.</p>
+
+<!-- ===================================================================== -->
+<section class="diagram">
+<h2>1. ER diagram</h2>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1545 1130" font-family="Segoe UI, Arial, Helvetica, sans-serif" role="img" aria-label="ER diagram of the Health and Fitness Club Management System">
+<rect width="1545" height="1130" fill="#ffffff"/>
+<text x="25" y="42" font-size="19" font-weight="700" fill="#1f2933">Health and Fitness Club: ER diagram</text>
+<text x="25" y="64" font-size="12.5" fill="#52606d">14 entity types, 16 relationship types</text>
+<polyline points="600,132 600,250" fill="none" stroke="#1f2933" stroke-width="1.4"/>
+<polyline points="600,425.5 600,310" fill="none" stroke="#1f2933" stroke-width="1.4"/>
+<polyline points="195,170 278,170" fill="none" stroke="#1f2933" stroke-width="5.4"/><polyline points="195,170 278,170" fill="none" stroke="#ffffff" stroke-width="2.4"/>
+<polyline points="520,425.5 520,170 382,170" fill="none" stroke="#1f2933" stroke-width="1.4"/>
+<polyline points="110,213.5 110,262" fill="none" stroke="#1f2933" stroke-width="5.4"/><polyline points="110,213.5 110,262" fill="none" stroke="#ffffff" stroke-width="2.4"/>
+<polyline points="110,369.5 110,322" fill="none" stroke="#1f2933" stroke-width="1.4"/>
+<polyline points="110,490.5 110,526" fill="none" stroke="#1f2933" stroke-width="1.4"/>
+<polyline points="110,621 110,586" fill="none" stroke="#1f2933" stroke-width="5.4"/><polyline points="110,621 110,586" fill="none" stroke="#ffffff" stroke-width="2.4"/>
+<polyline points="195,690 278,690" fill="none" stroke="#1f2933" stroke-width="5.4"/><polyline points="195,690 278,690" fill="none" stroke="#ffffff" stroke-width="2.4"/>
+<polyline points="520,614.5 520,690 382,690" fill="none" stroke="#1f2933" stroke-width="1.4"/>
+<polyline points="600,614.5 600,690" fill="none" stroke="#1f2933" stroke-width="1.4"/>
+<polyline points="600,878 600,750" fill="none" stroke="#1f2933" stroke-width="5.4"/><polyline points="600,878 600,750" fill="none" stroke="#ffffff" stroke-width="2.4"/>
+<polyline points="195,930 278,930" fill="none" stroke="#1f2933" stroke-width="1.4"/>
+<polyline points="515,930 382,930" fill="none" stroke="#1f2933" stroke-width="5.4"/><polyline points="515,930 382,930" fill="none" stroke="#ffffff" stroke-width="2.4"/>
+<polyline points="685,905 768,905" fill="none" stroke="#1f2933" stroke-width="1.4"/>
+<polyline points="955,905 872,905" fill="none" stroke="#1f2933" stroke-width="5.4"/><polyline points="955,905 872,905" fill="none" stroke="#ffffff" stroke-width="2.4"/>
+<polyline points="640,982 640,1050 768,1050" fill="none" stroke="#1f2933" stroke-width="1.4"/>
+<polyline points="955,1050 872,1050" fill="none" stroke="#1f2933" stroke-width="5.4"/><polyline points="955,1050 872,1050" fill="none" stroke="#ffffff" stroke-width="2.4"/>
+<polyline points="645,490 800,490 800,280" fill="none" stroke="#1f2933" stroke-width="1.4"/>
+<polyline points="925,250 852,250" fill="none" stroke="#1f2933" stroke-width="1.4"/>
+<polyline points="645,550 800,550 800,740" fill="none" stroke="#1f2933" stroke-width="1.4"/>
+<polyline points="925,770 852,770" fill="none" stroke="#1f2933" stroke-width="5.4"/><polyline points="925,770 852,770" fill="none" stroke="#ffffff" stroke-width="2.4"/>
+<polyline points="1010,476.5 1010,430" fill="none" stroke="#1f2933" stroke-width="1.4"/>
+<polyline points="1010,327.5 1010,370" fill="none" stroke="#1f2933" stroke-width="5.4"/><polyline points="1010,327.5 1010,370" fill="none" stroke="#ffffff" stroke-width="2.4"/>
+<polyline points="1010,563.5 1010,615" fill="none" stroke="#1f2933" stroke-width="1.4"/>
+<polyline points="1010,718 1010,675" fill="none" stroke="#1f2933" stroke-width="5.4"/><polyline points="1010,718 1010,675" fill="none" stroke="#ffffff" stroke-width="2.4"/>
+<polyline points="1095,250 1198,250" fill="none" stroke="#1f2933" stroke-width="5.4"/><polyline points="1095,250 1198,250" fill="none" stroke="#ffffff" stroke-width="2.4"/>
+<polyline points="1250,442.5 1250,280" fill="none" stroke="#1f2933" stroke-width="1.4"/>
+<polyline points="1095,770 1198,770" fill="none" stroke="#1f2933" stroke-width="5.4"/><polyline points="1095,770 1198,770" fill="none" stroke="#ffffff" stroke-width="2.4"/>
+<polyline points="1250,597.5 1250,740" fill="none" stroke="#1f2933" stroke-width="1.4"/>
+<polyline points="1335,520 1378,520" fill="none" stroke="#1f2933" stroke-width="1.4"/>
+<polyline points="1430,390.5 1430,490" fill="none" stroke="#1f2933" stroke-width="5.4"/><polyline points="1430,390.5 1430,490" fill="none" stroke="#ffffff" stroke-width="2.4"/>
+<polygon points="548,280 600,250 652,280 600,310" fill="#fff6d9" stroke="#1f2933" stroke-width="1.4"/><text x="600" y="284" text-anchor="middle" font-size="11.5" fill="#1f2933">subscribes_to</text>
+<text x="613" y="151" text-anchor="middle" font-size="13.5" font-weight="700" fill="#1f2933">1</text>
+<text x="613" y="416.5" text-anchor="middle" font-size="13.5" font-weight="700" fill="#1f2933">N</text>
+<polygon points="278,170 330,140 382,170 330,200" fill="#fff6d9" stroke="#1f2933" stroke-width="1.4"/><text x="330" y="174" text-anchor="middle" font-size="11.5" fill="#1f2933">logs</text>
+<text x="210" y="162" text-anchor="middle" font-size="13.5" font-weight="700" fill="#1f2933">N</text>
+<text x="533" y="416.5" text-anchor="middle" font-size="13.5" font-weight="700" fill="#1f2933">1</text>
+<polygon points="58,292 110,262 162,292 110,322" fill="#fff6d9" stroke="#1f2933" stroke-width="1.4"/><text x="110" y="296" text-anchor="middle" font-size="11.5" fill="#1f2933">measures</text>
+<text x="123" y="232.5" text-anchor="middle" font-size="13.5" font-weight="700" fill="#1f2933">N</text>
+<text x="123" y="360.5" text-anchor="middle" font-size="13.5" font-weight="700" fill="#1f2933">1</text>
+<polygon points="58,556 110,526 162,556 110,586" fill="#fff6d9" stroke="#1f2933" stroke-width="1.4"/><text x="110" y="560" text-anchor="middle" font-size="11.5" fill="#1f2933">targets</text>
+<text x="123" y="509.5" text-anchor="middle" font-size="13.5" font-weight="700" fill="#1f2933">1</text>
+<text x="123" y="612" text-anchor="middle" font-size="13.5" font-weight="700" fill="#1f2933">N</text>
+<polygon points="278,690 330,660 382,690 330,720" fill="#fff6d9" stroke="#1f2933" stroke-width="1.4"/><text x="330" y="694" text-anchor="middle" font-size="11.5" fill="#1f2933">sets</text>
+<text x="210" y="682" text-anchor="middle" font-size="13.5" font-weight="700" fill="#1f2933">N</text>
+<text x="533" y="633.5" text-anchor="middle" font-size="13.5" font-weight="700" fill="#1f2933">1</text>
+<polygon points="548,720 600,690 652,720 600,750" fill="#fff6d9" stroke="#1f2933" stroke-width="1.4"/><text x="600" y="724" text-anchor="middle" font-size="11.5" fill="#1f2933">receives</text>
+<text x="613" y="633.5" text-anchor="middle" font-size="13.5" font-weight="700" fill="#1f2933">1</text>
+<text x="613" y="869" text-anchor="middle" font-size="13.5" font-weight="700" fill="#1f2933">N</text>
+<polygon points="278,930 330,900 382,930 330,960" fill="#fff6d9" stroke="#1f2933" stroke-width="1.4"/><text x="330" y="934" text-anchor="middle" font-size="11.5" fill="#1f2933">issues</text>
+<text x="210" y="922" text-anchor="middle" font-size="13.5" font-weight="700" fill="#1f2933">1</text>
+<text x="500" y="922" text-anchor="middle" font-size="13.5" font-weight="700" fill="#1f2933">N</text>
+<polygon points="768,905 820,875 872,905 820,935" fill="#fff6d9" stroke="#1f2933" stroke-width="1.4"/><polygon points="776.667,905 820,880 863.333,905 820,930" fill="none" stroke="#1f2933" stroke-width="1.2"/><text x="820" y="909" text-anchor="middle" font-size="11.5" fill="#1f2933">contains</text>
+<text x="700" y="897" text-anchor="middle" font-size="13.5" font-weight="700" fill="#1f2933">1</text>
+<text x="940" y="897" text-anchor="middle" font-size="13.5" font-weight="700" fill="#1f2933">N</text>
+<polygon points="768,1050 820,1020 872,1050 820,1080" fill="#fff6d9" stroke="#1f2933" stroke-width="1.4"/><text x="820" y="1054" text-anchor="middle" font-size="11.5" fill="#1f2933">paid_by</text>
+<text x="653" y="1001" text-anchor="middle" font-size="13.5" font-weight="700" fill="#1f2933">1</text>
+<text x="940" y="1042" text-anchor="middle" font-size="13.5" font-weight="700" fill="#1f2933">N</text>
+<line x1="800" y1="220" x2="800" y2="193" stroke="#1f2933" stroke-width="1.2"/><polygon points="748,250 800,220 852,250 800,280" fill="#fff6d9" stroke="#1f2933" stroke-width="1.4"/><text x="800" y="254" text-anchor="middle" font-size="11.5" fill="#1f2933">registers_for</text><ellipse cx="800" cy="178" rx="58" ry="15" fill="#ffffff" stroke="#1f2933" stroke-width="1.2"/><text x="800" y="182" text-anchor="middle" font-size="12" font-family="Consolas, 'Courier New', monospace" fill="#1f2933">registered_at</text>
+<text x="660" y="482" text-anchor="middle" font-size="13.5" font-weight="700" fill="#1f2933">M</text>
+<text x="910" y="242" text-anchor="middle" font-size="13.5" font-weight="700" fill="#1f2933">N</text>
+<polygon points="748,770 800,740 852,770 800,800" fill="#fff6d9" stroke="#1f2933" stroke-width="1.4"/><text x="800" y="774" text-anchor="middle" font-size="11.5" fill="#1f2933">books</text>
+<text x="660" y="542" text-anchor="middle" font-size="13.5" font-weight="700" fill="#1f2933">1</text>
+<text x="910" y="762" text-anchor="middle" font-size="13.5" font-weight="700" fill="#1f2933">N</text>
+<polygon points="958,400 1010,370 1062,400 1010,430" fill="#fff6d9" stroke="#1f2933" stroke-width="1.4"/><text x="1010" y="404" text-anchor="middle" font-size="11.5" fill="#1f2933">hosts</text>
+<text x="1023" y="467.5" text-anchor="middle" font-size="13.5" font-weight="700" fill="#1f2933">1</text>
+<text x="1023" y="346.5" text-anchor="middle" font-size="13.5" font-weight="700" fill="#1f2933">N</text>
+<polygon points="958,645 1010,615 1062,645 1010,675" fill="#fff6d9" stroke="#1f2933" stroke-width="1.4"/><text x="1010" y="649" text-anchor="middle" font-size="11.5" fill="#1f2933">held_in</text>
+<text x="1023" y="582.5" text-anchor="middle" font-size="13.5" font-weight="700" fill="#1f2933">1</text>
+<text x="1023" y="709" text-anchor="middle" font-size="13.5" font-weight="700" fill="#1f2933">N</text>
+<polygon points="1198,250 1250,220 1302,250 1250,280" fill="#fff6d9" stroke="#1f2933" stroke-width="1.4"/><text x="1250" y="254" text-anchor="middle" font-size="11.5" fill="#1f2933">teaches</text>
+<text x="1110" y="242" text-anchor="middle" font-size="13.5" font-weight="700" fill="#1f2933">N</text>
+<text x="1263" y="433.5" text-anchor="middle" font-size="13.5" font-weight="700" fill="#1f2933">1</text>
+<polygon points="1198,770 1250,740 1302,770 1250,800" fill="#fff6d9" stroke="#1f2933" stroke-width="1.4"/><text x="1250" y="774" text-anchor="middle" font-size="11.5" fill="#1f2933">conducts</text>
+<text x="1110" y="762" text-anchor="middle" font-size="13.5" font-weight="700" fill="#1f2933">N</text>
+<text x="1263" y="616.5" text-anchor="middle" font-size="13.5" font-weight="700" fill="#1f2933">1</text>
+<polygon points="1378,520 1430,490 1482,520 1430,550" fill="#fff6d9" stroke="#1f2933" stroke-width="1.4"/><text x="1430" y="524" text-anchor="middle" font-size="11.5" fill="#1f2933">has</text>
+<text x="1350" y="512" text-anchor="middle" font-size="13.5" font-weight="700" fill="#1f2933">1</text>
+<text x="1443" y="409.5" text-anchor="middle" font-size="13.5" font-weight="700" fill="#1f2933">N</text>
+<rect x="515" y="28" width="170" height="104" fill="#ffffff" stroke="#1f2933" stroke-width="1.4"/><rect x="515" y="28" width="170" height="28" fill="#dfe8f5" stroke="#1f2933" stroke-width="1.4"/><text x="600" y="47" text-anchor="middle" font-size="13.5" font-weight="700" fill="#1f2933">MembershipPlan</text><text x="527" y="71" font-size="12" font-family="Consolas, 'Courier New', monospace" fill="#1f2933">plan_id</text><line x1="527" y1="74" x2="573.2" y2="74" stroke="#1f2933" stroke-width="1.1"/><text x="527" y="88" font-size="12" font-family="Consolas, 'Courier New', monospace" fill="#1f2933">name</text><text x="527" y="105" font-size="12" font-family="Consolas, 'Courier New', monospace" fill="#1f2933">monthly_fee</text><text x="527" y="122" font-size="12" font-family="Consolas, 'Courier New', monospace" fill="#1f2933">description</text>
+<rect x="475" y="425.5" width="170" height="189" fill="#ffffff" stroke="#1f2933" stroke-width="1.4"/><rect x="475" y="425.5" width="170" height="28" fill="#dfe8f5" stroke="#1f2933" stroke-width="1.4"/><text x="560" y="444.5" text-anchor="middle" font-size="13.5" font-weight="700" fill="#1f2933">Member</text><text x="487" y="468.5" font-size="12" font-family="Consolas, 'Courier New', monospace" fill="#1f2933">member_id</text><line x1="487" y1="471.5" x2="546.4" y2="471.5" stroke="#1f2933" stroke-width="1.1"/><text x="487" y="485.5" font-size="12" font-family="Consolas, 'Courier New', monospace" fill="#1f2933">first_name</text><text x="487" y="502.5" font-size="12" font-family="Consolas, 'Courier New', monospace" fill="#1f2933">last_name</text><text x="487" y="519.5" font-size="12" font-family="Consolas, 'Courier New', monospace" fill="#1f2933">email</text><text x="487" y="536.5" font-size="12" font-family="Consolas, 'Courier New', monospace" fill="#1f2933">password_hash</text><text x="487" y="553.5" font-size="12" font-family="Consolas, 'Courier New', monospace" fill="#1f2933">date_of_birth</text><text x="487" y="570.5" font-size="12" font-family="Consolas, 'Courier New', monospace" fill="#1f2933">gender</text><text x="487" y="587.5" font-size="12" font-family="Consolas, 'Courier New', monospace" fill="#1f2933">phone</text><text x="487" y="604.5" font-size="12" font-family="Consolas, 'Courier New', monospace" fill="#1f2933">joined_at</text>
+<rect x="25" y="126.5" width="170" height="87" fill="#ffffff" stroke="#1f2933" stroke-width="1.4"/><rect x="25" y="126.5" width="170" height="28" fill="#dfe8f5" stroke="#1f2933" stroke-width="1.4"/><text x="110" y="145.5" text-anchor="middle" font-size="13.5" font-weight="700" fill="#1f2933">HealthMetric</text><text x="37" y="169.5" font-size="12" font-family="Consolas, 'Courier New', monospace" fill="#1f2933">metric_id</text><line x1="37" y1="172.5" x2="96.4" y2="172.5" stroke="#1f2933" stroke-width="1.1"/><text x="37" y="186.5" font-size="12" font-family="Consolas, 'Courier New', monospace" fill="#1f2933">value</text><text x="37" y="203.5" font-size="12" font-family="Consolas, 'Courier New', monospace" fill="#1f2933">recorded_at</text>
+<rect x="25" y="369.5" width="170" height="121" fill="#ffffff" stroke="#1f2933" stroke-width="1.4"/><rect x="25" y="369.5" width="170" height="28" fill="#dfe8f5" stroke="#1f2933" stroke-width="1.4"/><text x="110" y="388.5" text-anchor="middle" font-size="13.5" font-weight="700" fill="#1f2933">MetricType</text><text x="37" y="412.5" font-size="12" font-family="Consolas, 'Courier New', monospace" fill="#1f2933">metric_type_id</text><line x1="37" y1="415.5" x2="129.4" y2="415.5" stroke="#1f2933" stroke-width="1.1"/><text x="37" y="429.5" font-size="12" font-family="Consolas, 'Courier New', monospace" fill="#1f2933">name</text><text x="37" y="446.5" font-size="12" font-family="Consolas, 'Courier New', monospace" fill="#1f2933">unit</text><text x="37" y="463.5" font-size="12" font-family="Consolas, 'Courier New', monospace" fill="#1f2933">min_value</text><text x="37" y="480.5" font-size="12" font-family="Consolas, 'Courier New', monospace" fill="#1f2933">max_value</text>
+<rect x="25" y="621" width="170" height="138" fill="#ffffff" stroke="#1f2933" stroke-width="1.4"/><rect x="25" y="621" width="170" height="28" fill="#dfe8f5" stroke="#1f2933" stroke-width="1.4"/><text x="110" y="640" text-anchor="middle" font-size="13.5" font-weight="700" fill="#1f2933">FitnessGoal</text><text x="37" y="664" font-size="12" font-family="Consolas, 'Courier New', monospace" fill="#1f2933">goal_id</text><line x1="37" y1="667" x2="83.2" y2="667" stroke="#1f2933" stroke-width="1.1"/><text x="37" y="681" font-size="12" font-family="Consolas, 'Courier New', monospace" fill="#1f2933">start_value</text><text x="37" y="698" font-size="12" font-family="Consolas, 'Courier New', monospace" fill="#1f2933">target_value</text><text x="37" y="715" font-size="12" font-family="Consolas, 'Courier New', monospace" fill="#1f2933">target_date</text><text x="37" y="732" font-size="12" font-family="Consolas, 'Courier New', monospace" fill="#1f2933">status</text><text x="37" y="749" font-size="12" font-family="Consolas, 'Courier New', monospace" fill="#1f2933">created_at</text>
+<rect x="25" y="869.5" width="170" height="121" fill="#ffffff" stroke="#1f2933" stroke-width="1.4"/><rect x="25" y="869.5" width="170" height="28" fill="#dfe8f5" stroke="#1f2933" stroke-width="1.4"/><text x="110" y="888.5" text-anchor="middle" font-size="13.5" font-weight="700" fill="#1f2933">AdminStaff</text><text x="37" y="912.5" font-size="12" font-family="Consolas, 'Courier New', monospace" fill="#1f2933">admin_id</text><line x1="37" y1="915.5" x2="89.8" y2="915.5" stroke="#1f2933" stroke-width="1.1"/><text x="37" y="929.5" font-size="12" font-family="Consolas, 'Courier New', monospace" fill="#1f2933">first_name</text><text x="37" y="946.5" font-size="12" font-family="Consolas, 'Courier New', monospace" fill="#1f2933">last_name</text><text x="37" y="963.5" font-size="12" font-family="Consolas, 'Courier New', monospace" fill="#1f2933">email</text><text x="37" y="980.5" font-size="12" font-family="Consolas, 'Courier New', monospace" fill="#1f2933">password_hash</text>
+<rect x="515" y="878" width="170" height="104" fill="#ffffff" stroke="#1f2933" stroke-width="1.4"/><rect x="515" y="878" width="170" height="28" fill="#dfe8f5" stroke="#1f2933" stroke-width="1.4"/><text x="600" y="897" text-anchor="middle" font-size="13.5" font-weight="700" fill="#1f2933">Bill</text><text x="527" y="921" font-size="12" font-family="Consolas, 'Courier New', monospace" fill="#1f2933">bill_id</text><line x1="527" y1="924" x2="573.2" y2="924" stroke="#1f2933" stroke-width="1.1"/><text x="527" y="938" font-size="12" font-family="Consolas, 'Courier New', monospace" fill="#1f2933">issued_at</text><text x="527" y="955" font-size="12" font-family="Consolas, 'Courier New', monospace" fill="#1f2933">due_date</text><text x="527" y="972" font-size="12" font-family="Consolas, 'Courier New', monospace" fill="#1f2933">status</text>
+<rect x="951" y="840.5" width="178" height="129" fill="#ffffff" stroke="#1f2933" stroke-width="1.2"/><rect x="955" y="844.5" width="170" height="121" fill="#ffffff" stroke="#1f2933" stroke-width="1.4"/><rect x="955" y="844.5" width="170" height="28" fill="#dfe8f5" stroke="#1f2933" stroke-width="1.4"/><text x="1040" y="863.5" text-anchor="middle" font-size="13.5" font-weight="700" fill="#1f2933">BillItem</text><text x="967" y="887.5" font-size="12" font-family="Consolas, 'Courier New', monospace" fill="#1f2933">line_no</text><line x1="967" y1="890.5" x2="1013.2" y2="890.5" stroke="#1f2933" stroke-width="1.1" stroke-dasharray="3 2"/><text x="967" y="904.5" font-size="12" font-family="Consolas, 'Courier New', monospace" fill="#1f2933">item_type</text><text x="967" y="921.5" font-size="12" font-family="Consolas, 'Courier New', monospace" fill="#1f2933">description</text><text x="967" y="938.5" font-size="12" font-family="Consolas, 'Courier New', monospace" fill="#1f2933">quantity</text><text x="967" y="955.5" font-size="12" font-family="Consolas, 'Courier New', monospace" fill="#1f2933">unit_price</text>
+<rect x="955" y="998" width="170" height="104" fill="#ffffff" stroke="#1f2933" stroke-width="1.4"/><rect x="955" y="998" width="170" height="28" fill="#dfe8f5" stroke="#1f2933" stroke-width="1.4"/><text x="1040" y="1017" text-anchor="middle" font-size="13.5" font-weight="700" fill="#1f2933">Payment</text><text x="967" y="1041" font-size="12" font-family="Consolas, 'Courier New', monospace" fill="#1f2933">payment_id</text><line x1="967" y1="1044" x2="1033" y2="1044" stroke="#1f2933" stroke-width="1.1"/><text x="967" y="1058" font-size="12" font-family="Consolas, 'Courier New', monospace" fill="#1f2933">amount</text><text x="967" y="1075" font-size="12" font-family="Consolas, 'Courier New', monospace" fill="#1f2933">method</text><text x="967" y="1092" font-size="12" font-family="Consolas, 'Courier New', monospace" fill="#1f2933">paid_at</text>
+<rect x="925" y="172.5" width="170" height="155" fill="#ffffff" stroke="#1f2933" stroke-width="1.4"/><rect x="925" y="172.5" width="170" height="28" fill="#dfe8f5" stroke="#1f2933" stroke-width="1.4"/><text x="1010" y="191.5" text-anchor="middle" font-size="13.5" font-weight="700" fill="#1f2933">GroupClass</text><text x="937" y="215.5" font-size="12" font-family="Consolas, 'Courier New', monospace" fill="#1f2933">class_id</text><line x1="937" y1="218.5" x2="989.8" y2="218.5" stroke="#1f2933" stroke-width="1.1"/><text x="937" y="232.5" font-size="12" font-family="Consolas, 'Courier New', monospace" fill="#1f2933">name</text><text x="937" y="249.5" font-size="12" font-family="Consolas, 'Courier New', monospace" fill="#1f2933">start_time</text><text x="937" y="266.5" font-size="12" font-family="Consolas, 'Courier New', monospace" fill="#1f2933">end_time</text><text x="937" y="283.5" font-size="12" font-family="Consolas, 'Courier New', monospace" fill="#1f2933">capacity</text><text x="937" y="300.5" font-size="12" font-family="Consolas, 'Courier New', monospace" fill="#1f2933">fee</text><text x="937" y="317.5" font-size="12" font-family="Consolas, 'Courier New', monospace" fill="#1f2933">status</text>
+<rect x="925" y="476.5" width="170" height="87" fill="#ffffff" stroke="#1f2933" stroke-width="1.4"/><rect x="925" y="476.5" width="170" height="28" fill="#dfe8f5" stroke="#1f2933" stroke-width="1.4"/><text x="1010" y="495.5" text-anchor="middle" font-size="13.5" font-weight="700" fill="#1f2933">Room</text><text x="937" y="519.5" font-size="12" font-family="Consolas, 'Courier New', monospace" fill="#1f2933">room_id</text><line x1="937" y1="522.5" x2="983.2" y2="522.5" stroke="#1f2933" stroke-width="1.1"/><text x="937" y="536.5" font-size="12" font-family="Consolas, 'Courier New', monospace" fill="#1f2933">name</text><text x="937" y="553.5" font-size="12" font-family="Consolas, 'Courier New', monospace" fill="#1f2933">capacity</text>
+<rect x="925" y="718" width="170" height="104" fill="#ffffff" stroke="#1f2933" stroke-width="1.4"/><rect x="925" y="718" width="170" height="28" fill="#dfe8f5" stroke="#1f2933" stroke-width="1.4"/><text x="1010" y="737" text-anchor="middle" font-size="13.5" font-weight="700" fill="#1f2933">PTSession</text><text x="937" y="761" font-size="12" font-family="Consolas, 'Courier New', monospace" fill="#1f2933">session_id</text><line x1="937" y1="764" x2="1003" y2="764" stroke="#1f2933" stroke-width="1.1"/><text x="937" y="778" font-size="12" font-family="Consolas, 'Courier New', monospace" fill="#1f2933">start_time</text><text x="937" y="795" font-size="12" font-family="Consolas, 'Courier New', monospace" fill="#1f2933">end_time</text><text x="937" y="812" font-size="12" font-family="Consolas, 'Courier New', monospace" fill="#1f2933">status</text>
+<rect x="1165" y="442.5" width="170" height="155" fill="#ffffff" stroke="#1f2933" stroke-width="1.4"/><rect x="1165" y="442.5" width="170" height="28" fill="#dfe8f5" stroke="#1f2933" stroke-width="1.4"/><text x="1250" y="461.5" text-anchor="middle" font-size="13.5" font-weight="700" fill="#1f2933">Trainer</text><text x="1177" y="485.5" font-size="12" font-family="Consolas, 'Courier New', monospace" fill="#1f2933">trainer_id</text><line x1="1177" y1="488.5" x2="1243" y2="488.5" stroke="#1f2933" stroke-width="1.1"/><text x="1177" y="502.5" font-size="12" font-family="Consolas, 'Courier New', monospace" fill="#1f2933">first_name</text><text x="1177" y="519.5" font-size="12" font-family="Consolas, 'Courier New', monospace" fill="#1f2933">last_name</text><text x="1177" y="536.5" font-size="12" font-family="Consolas, 'Courier New', monospace" fill="#1f2933">email</text><text x="1177" y="553.5" font-size="12" font-family="Consolas, 'Courier New', monospace" fill="#1f2933">password_hash</text><text x="1177" y="570.5" font-size="12" font-family="Consolas, 'Courier New', monospace" fill="#1f2933">specialization</text><text x="1177" y="587.5" font-size="12" font-family="Consolas, 'Courier New', monospace" fill="#1f2933">hourly_rate</text>
+<rect x="1345" y="269.5" width="170" height="121" fill="#ffffff" stroke="#1f2933" stroke-width="1.4"/><rect x="1345" y="269.5" width="170" height="28" fill="#dfe8f5" stroke="#1f2933" stroke-width="1.4"/><text x="1430" y="288.5" text-anchor="middle" font-size="13.5" font-weight="700" fill="#1f2933">TrainerAvailability</text><text x="1357" y="312.5" font-size="12" font-family="Consolas, 'Courier New', monospace" fill="#1f2933">availability_id</text><line x1="1357" y1="315.5" x2="1456" y2="315.5" stroke="#1f2933" stroke-width="1.1"/><text x="1357" y="329.5" font-size="12" font-family="Consolas, 'Courier New', monospace" fill="#1f2933">day_of_week</text><text x="1357" y="346.5" font-size="12" font-family="Consolas, 'Courier New', monospace" fill="#1f2933">specific_date</text><text x="1357" y="363.5" font-size="12" font-family="Consolas, 'Courier New', monospace" fill="#1f2933">start_time</text><text x="1357" y="380.5" font-size="12" font-family="Consolas, 'Courier New', monospace" fill="#1f2933">end_time</text>
+<g transform="translate(1195,885)"><rect x="-14" y="-30" width="352" height="260" fill="#ffffff" stroke="#9aa5b1" stroke-width="1"/><text x="0" y="-9" font-size="13" font-weight="700" fill="#1f2933">Notation</text><g transform="translate(0,18)"><rect x="0" y="-11" width="34" height="16" fill="#dfe8f5" stroke="#1f2933" stroke-width="1.2"/><text x="50" y="2" font-size="12" fill="#1f2933">Entity</text></g><g transform="translate(0,40)"><rect x="0" y="-12" width="34" height="18" fill="#fff" stroke="#1f2933" stroke-width="1"/><rect x="3" y="-9" width="28" height="12" fill="#fff" stroke="#1f2933" stroke-width="1"/><text x="50" y="2" font-size="12" fill="#1f2933">Weak entity</text></g><g transform="translate(0,62)"><polygon points="0,-3 17,-13 34,-3 17,7" fill="#fff6d9" stroke="#1f2933" stroke-width="1.2"/><text x="50" y="2" font-size="12" fill="#1f2933">Relationship</text></g><g transform="translate(0,84)"><polygon points="0,-3 17,-13 34,-3 17,7" fill="#fff6d9" stroke="#1f2933" stroke-width="1"/><polygon points="6,-3 17,-9.5 28,-3 17,3.5" fill="none" stroke="#1f2933" stroke-width="1"/><text x="50" y="2" font-size="12" fill="#1f2933">Identifying relationship</text></g><g transform="translate(0,106)"><text x="0" y="2" font-size="12" font-family="Consolas, 'Courier New', monospace" fill="#1f2933">key</text><line x1="0" y1="5" x2="20" y2="5" stroke="#1f2933" stroke-width="1.1"/><text x="50" y="2" font-size="12" fill="#1f2933">Primary key attribute</text></g><g transform="translate(0,128)"><text x="0" y="2" font-size="12" font-family="Consolas, 'Courier New', monospace" fill="#1f2933">key</text><line x1="0" y1="5" x2="20" y2="5" stroke="#1f2933" stroke-width="1.1" stroke-dasharray="3 2"/><text x="50" y="2" font-size="12" fill="#1f2933">Partial key (weak entity)</text></g><g transform="translate(0,150)"><ellipse cx="17" cy="-3" rx="17" ry="8" fill="#fff" stroke="#1f2933" stroke-width="1.1"/><text x="50" y="2" font-size="12" fill="#1f2933">Attribute of a relationship</text></g><g transform="translate(0,172)"><line x1="0" y1="-3" x2="34" y2="-3" stroke="#1f2933" stroke-width="1.4"/><text x="50" y="2" font-size="12" fill="#1f2933">Partial participation (may take part)</text></g><g transform="translate(0,194)"><line x1="0" y1="-3" x2="34" y2="-3" stroke="#1f2933" stroke-width="5.4"/><line x1="0" y1="-3" x2="34" y2="-3" stroke="#fff" stroke-width="2.4"/><text x="50" y="2" font-size="12" fill="#1f2933">Total participation (must take part)</text></g><g transform="translate(0,216)"><text x="0" y="2" font-size="13" font-weight="700" fill="#1f2933">1 N M</text><text x="50" y="2" font-size="12" fill="#1f2933">Cardinality at that end</text></g></g>
+</svg>
+</section>
+
+<!-- ===================================================================== -->
+<h2>2. Entities, relationships and design assumptions</h2>
+
+<h3>2.1 Entities</h3>
+<table>
+  <thead><tr><th>Entity</th><th>Represents</th><th>Key</th></tr></thead>
+  <tbody>
+    <tr><td>Member</td><td>A club member: profile, contact details and login.</td><td>member_id</td></tr>
+    <tr><td>MembershipPlan</td><td>A subscription tier with its monthly fee.</td><td>plan_id</td></tr>
+    <tr><td>MetricType</td><td>A kind of measurement (Weight, Resting Heart Rate, ...) with its unit and valid range.</td><td>metric_type_id</td></tr>
+    <tr><td>HealthMetric</td><td>One time-stamped reading of one metric for one member.</td><td>metric_id</td></tr>
+    <tr><td>FitnessGoal</td><td>A target value for one metric, with a start value, optional target date and status.</td><td>goal_id</td></tr>
+    <tr><td>AdminStaff</td><td>An administrator: issues bills, manages the class schedule.</td><td>admin_id</td></tr>
+    <tr><td>Bill</td><td>An invoice issued to a member.</td><td>bill_id</td></tr>
+    <tr><td>BillItem <i>(weak)</i></td><td>One line on a bill. It has no identity apart from its bill.</td><td>bill_id + line_no (partial key)</td></tr>
+    <tr><td>Payment</td><td>A simulated payment against a bill.</td><td>payment_id</td></tr>
+    <tr><td>Trainer</td><td>A certified trainer with an hourly rate and login.</td><td>trainer_id</td></tr>
+    <tr><td>TrainerAvailability</td><td>A window when a trainer can be booked: weekly or on one date.</td><td>availability_id</td></tr>
+    <tr><td>Room</td><td>A bookable space with a capacity.</td><td>room_id</td></tr>
+    <tr><td>GroupClass</td><td>One scheduled occurrence of a group class.</td><td>class_id</td></tr>
+    <tr><td>PTSession</td><td>A one-on-one personal training session.</td><td>session_id</td></tr>
+  </tbody>
+</table>
+
+<h3>2.2 Relationships</h3>
+<table>
+  <thead><tr><th>Relationship</th><th>Between</th><th>Cardinality</th><th>Participation</th><th>Meaning</th></tr></thead>
+  <tbody>
+    <tr><td>subscribes_to</td><td>Member, MembershipPlan</td><td>N : 1</td><td>both partial</td><td>A member holds at most one plan and may have none. A plan may have no members yet.</td></tr>
+    <tr><td>logs</td><td>Member, HealthMetric</td><td>1 : N</td><td>HealthMetric total</td><td>Every reading belongs to exactly one member.</td></tr>
+    <tr><td>measures</td><td>MetricType, HealthMetric</td><td>1 : N</td><td>HealthMetric total</td><td>Every reading is of exactly one metric type.</td></tr>
+    <tr><td>sets</td><td>Member, FitnessGoal</td><td>1 : N</td><td>FitnessGoal total</td><td>Every goal belongs to exactly one member.</td></tr>
+    <tr><td>targets</td><td>MetricType, FitnessGoal</td><td>1 : N</td><td>FitnessGoal total</td><td>Every goal is about exactly one metric type.</td></tr>
+    <tr><td>receives</td><td>Member, Bill</td><td>1 : N</td><td>Bill total</td><td>Every bill is addressed to exactly one member.</td></tr>
+    <tr><td>issues</td><td>AdminStaff, Bill</td><td>1 : N</td><td>Bill total</td><td>Every bill is issued by exactly one administrator.</td></tr>
+    <tr><td>contains <i>(identifying)</i></td><td>Bill, BillItem</td><td>1 : N</td><td>BillItem total</td><td>A line item exists only as part of its bill. A new bill may have no lines yet.</td></tr>
+    <tr><td>paid_by</td><td>Bill, Payment</td><td>1 : N</td><td>Payment total</td><td>A bill can be paid in several instalments. Every payment is for one bill.</td></tr>
+    <tr><td>has</td><td>Trainer, TrainerAvailability</td><td>1 : N</td><td>TrainerAvailability total</td><td>Every availability window belongs to one trainer.</td></tr>
+    <tr><td>teaches</td><td>Trainer, GroupClass</td><td>1 : N</td><td>GroupClass total</td><td>Every class has exactly one trainer.</td></tr>
+    <tr><td>hosts</td><td>Room, GroupClass</td><td>1 : N</td><td>GroupClass total</td><td>Every class takes place in exactly one room.</td></tr>
+    <tr><td>registers_for</td><td>Member, GroupClass</td><td>M : N</td><td>both partial</td><td>A member can register for many classes and a class takes many members. Attribute: registered_at.</td></tr>
+    <tr><td>books</td><td>Member, PTSession</td><td>1 : N</td><td>PTSession total</td><td>Every session is for exactly one member.</td></tr>
+    <tr><td>conducts</td><td>Trainer, PTSession</td><td>1 : N</td><td>PTSession total</td><td>Every session is run by exactly one trainer.</td></tr>
+    <tr><td>held_in</td><td>Room, PTSession</td><td>1 : N</td><td>PTSession total</td><td>Every session takes place in exactly one room.</td></tr>
+  </tbody>
+</table>
+
+<h3>2.3 Assumptions</h3>
+<ol>
+  <li><b>One club, one location.</b> Timestamps are stored with a time zone and displayed in local time.</li>
+  <li><b>Three separate kinds of user.</b> Member, Trainer and AdminStaff are separate entity types with separate logins. They take part in different relationships, so they are not merged into one "person" supertype. Someone who is both a trainer and a member has two accounts.</li>
+  <li><b>At most one membership plan per member</b> at a time. A member may register without a plan.</li>
+  <li><b>Health readings are append-only.</b> A new reading is always a new row; the application has no way to update one. The kinds of metric are data (MetricType), each with a unit and a valid range, so adding a metric needs no schema change.</li>
+  <li><b>One active goal per member per metric.</b> A goal starts from the member's latest reading of that metric. Achieved and abandoned goals are kept as history.</li>
+  <li><b>A GroupClass is one occurrence.</b> A class that repeats weekly is one row per week.</li>
+  <li><b>Attendance is not tracked separately.</b> The dashboard's "past class count" counts the member's registrations for classes that have ended and were not cancelled.</li>
+  <li><b>A PT session has exactly one member, one trainer and one room.</b></li>
+  <li><b>An availability window is either weekly</b> (a day of the week) <b>or one-off</b> (a specific date), never both.</li>
+  <li><b>Billing.</b> A bill's total is the sum of its line items and is never stored. Bills can be paid in instalments, but never beyond the balance. Line items are frozen once a payment exists. A bill can be cancelled only before any payment. Cancelled bills are kept for the record.</li>
+  <li><b>Prices are copied onto the line item when it is billed</b> (from the plan's fee, the trainer's hourly rate or the class fee), so later price changes do not alter bills already issued.</li>
+  <li><b>Payments are simulated.</b> No real payment gateway is involved.</li>
+  <li><b>Equipment maintenance is out of scope</b> for this team size.</li>
+</ol>
+
+<!-- ===================================================================== -->
+<h2>3. ER-to-relational mapping</h2>
+
+<h3>3.1 Mapping rules applied</h3>
+<table>
+  <thead><tr><th>ER construct</th><th>Rule</th><th>Result in this schema</th></tr></thead>
+  <tbody>
+    <tr><td>Strong entity</td><td>One table. Its key becomes the primary key.</td><td>13 tables, each with a surrogate integer key (<code>member_id</code>, <code>bill_id</code>, ...). Natural keys stay unique: <code>member.email</code>, <code>membership_plan.name</code>, <code>room.name</code>.</td></tr>
+    <tr><td>Weak entity</td><td>One table. Primary key = owner's key + partial key. Foreign key to the owner.</td><td><code>bill_item</code> with primary key <code>(bill_id, line_no)</code>; <code>bill_id</code> references <code>bill</code> with ON DELETE CASCADE.</td></tr>
+    <tr><td>1 : N relationship</td><td>Foreign key on the N side. NOT NULL when the N side's participation is total.</td><td>For example <code>health_metric.member_id</code>, <code>bill.issued_by</code>, <code>pt_session.trainer_id</code>: all NOT NULL. <code>member.plan_id</code> is nullable because a member's participation in <code>subscribes_to</code> is partial.</td></tr>
+    <tr><td>M : N relationship</td><td>Its own table. Primary key = both foreign keys. Relationship attributes become columns.</td><td><code>class_registration(member_id, class_id, registered_at)</code>.</td></tr>
+    <tr><td>Composite attribute</td><td>Store the simple components.</td><td>A person's name is <code>first_name</code> and <code>last_name</code>.</td></tr>
+    <tr><td>Multivalued attribute</td><td>Separate table.</td><td>None remain: a member's many readings and goals are already entities.</td></tr>
+    <tr><td>Derived attribute</td><td>Not stored; computed when needed.</td><td>Bill total, amount paid and balance (view <code>bill_summary</code>); latest reading per metric (view <code>member_latest_metric</code>); goal progress and line totals (computed in the application).</td></tr>
+  </tbody>
+</table>
+<p>With the ORM, each rule is a line of Python. An entity is a class, an attribute is a <code>mapped_column</code>, a foreign key is <code>ForeignKey("table.column")</code>, and each relationship is declared on both classes with <code>relationship(back_populates=...)</code>. The many-to-many relationship is the association class <code>ClassRegistration</code>. Section 5 shows examples.</p>
+
+<h3>3.2 Relational schema: members and billing (Person A)</h3>
+<p>In the one-line form, <u>underlined</u> columns are the primary key and <i>italic</i> columns are foreign keys.</p>
+<div class="relation"><p class="notation"><b>membership_plan</b>(<u>plan_id</u>, name, monthly_fee, description)</p><table class="schema"><thead><tr><th>Column</th><th>Type</th><th>Constraints</th></tr></thead><tbody><tr><td><code>plan_id</code></td><td>SERIAL</td><td>PRIMARY KEY</td></tr><tr><td><code>name</code></td><td>VARCHAR(50)</td><td>UNIQUE, NOT NULL</td></tr><tr><td><code>monthly_fee</code></td><td>NUMERIC(8, 2)</td><td>NOT NULL</td></tr><tr><td><code>description</code></td><td>VARCHAR(200)</td><td>nullable</td></tr></tbody></table><ul class="constraints"><li><code>CHECK (monthly_fee &gt;= 0)</code></li></ul></div>
+<div class="relation"><p class="notation"><b>member</b>(<u>member_id</u>, first_name, last_name, email, password_hash, date_of_birth, gender, phone, joined_at, <i>plan_id</i>)</p><table class="schema"><thead><tr><th>Column</th><th>Type</th><th>Constraints</th></tr></thead><tbody><tr><td><code>member_id</code></td><td>SERIAL</td><td>PRIMARY KEY</td></tr><tr><td><code>first_name</code></td><td>VARCHAR(50)</td><td>NOT NULL</td></tr><tr><td><code>last_name</code></td><td>VARCHAR(50)</td><td>NOT NULL</td></tr><tr><td><code>email</code></td><td>VARCHAR(120)</td><td>UNIQUE, NOT NULL</td></tr><tr><td><code>password_hash</code></td><td>VARCHAR(200)</td><td>NOT NULL</td></tr><tr><td><code>date_of_birth</code></td><td>DATE</td><td>NOT NULL</td></tr><tr><td><code>gender</code></td><td>VARCHAR(15)</td><td>NOT NULL</td></tr><tr><td><code>phone</code></td><td>VARCHAR(20)</td><td>nullable</td></tr><tr><td><code>joined_at</code></td><td>TIMESTAMP WITH TIME ZONE</td><td>NOT NULL, DEFAULT now()</td></tr><tr><td><code>plan_id</code></td><td>INTEGER</td><td>FOREIGN KEY &rarr; membership_plan(plan_id) ON DELETE SET NULL, nullable</td></tr></tbody></table><ul class="constraints"><li><code>CHECK (date_of_birth &lt; CURRENT_DATE)</code></li><li><code>CHECK (email = lower(email))</code></li><li><code>CHECK (gender IN (&#x27;female&#x27;, &#x27;male&#x27;, &#x27;other&#x27;, &#x27;undisclosed&#x27;))</code></li></ul></div>
+<div class="relation"><p class="notation"><b>metric_type</b>(<u>metric_type_id</u>, name, unit, min_value, max_value)</p><table class="schema"><thead><tr><th>Column</th><th>Type</th><th>Constraints</th></tr></thead><tbody><tr><td><code>metric_type_id</code></td><td>SERIAL</td><td>PRIMARY KEY</td></tr><tr><td><code>name</code></td><td>VARCHAR(50)</td><td>UNIQUE, NOT NULL</td></tr><tr><td><code>unit</code></td><td>VARCHAR(20)</td><td>NOT NULL</td></tr><tr><td><code>min_value</code></td><td>NUMERIC(7, 2)</td><td>NOT NULL</td></tr><tr><td><code>max_value</code></td><td>NUMERIC(7, 2)</td><td>NOT NULL</td></tr></tbody></table><ul class="constraints"><li><code>CHECK (min_value &lt; max_value)</code></li></ul></div>
+<div class="relation"><p class="notation"><b>health_metric</b>(<u>metric_id</u>, <i>member_id</i>, <i>metric_type_id</i>, value, recorded_at)</p><table class="schema"><thead><tr><th>Column</th><th>Type</th><th>Constraints</th></tr></thead><tbody><tr><td><code>metric_id</code></td><td>SERIAL</td><td>PRIMARY KEY</td></tr><tr><td><code>member_id</code></td><td>INTEGER</td><td>FOREIGN KEY &rarr; member(member_id) ON DELETE CASCADE, NOT NULL</td></tr><tr><td><code>metric_type_id</code></td><td>INTEGER</td><td>FOREIGN KEY &rarr; metric_type(metric_type_id) ON DELETE RESTRICT, NOT NULL</td></tr><tr><td><code>value</code></td><td>NUMERIC(7, 2)</td><td>NOT NULL</td></tr><tr><td><code>recorded_at</code></td><td>TIMESTAMP WITH TIME ZONE</td><td>NOT NULL, DEFAULT now()</td></tr></tbody></table><ul class="constraints"><li><code>UNIQUE (member_id, metric_type_id, recorded_at)</code></li><li><code>CHECK (value &gt; 0)</code></li></ul></div>
+<div class="relation"><p class="notation"><b>fitness_goal</b>(<u>goal_id</u>, <i>member_id</i>, <i>metric_type_id</i>, start_value, target_value, target_date, status, created_at)</p><table class="schema"><thead><tr><th>Column</th><th>Type</th><th>Constraints</th></tr></thead><tbody><tr><td><code>goal_id</code></td><td>SERIAL</td><td>PRIMARY KEY</td></tr><tr><td><code>member_id</code></td><td>INTEGER</td><td>FOREIGN KEY &rarr; member(member_id) ON DELETE CASCADE, NOT NULL</td></tr><tr><td><code>metric_type_id</code></td><td>INTEGER</td><td>FOREIGN KEY &rarr; metric_type(metric_type_id) ON DELETE RESTRICT, NOT NULL</td></tr><tr><td><code>start_value</code></td><td>NUMERIC(7, 2)</td><td>NOT NULL</td></tr><tr><td><code>target_value</code></td><td>NUMERIC(7, 2)</td><td>NOT NULL</td></tr><tr><td><code>target_date</code></td><td>DATE</td><td>nullable</td></tr><tr><td><code>status</code></td><td>VARCHAR(10)</td><td>NOT NULL, DEFAULT &#x27;active&#x27;</td></tr><tr><td><code>created_at</code></td><td>TIMESTAMP WITH TIME ZONE</td><td>NOT NULL, DEFAULT now()</td></tr></tbody></table><ul class="constraints"><li><code>UNIQUE INDEX uq_fitness_goal_one_active_per_metric (member_id, metric_type_id) WHERE status = &#x27;active&#x27;</code></li><li><code>CHECK (status IN (&#x27;active&#x27;, &#x27;achieved&#x27;, &#x27;abandoned&#x27;))</code></li><li><code>CHECK (target_value &lt;&gt; start_value)</code></li><li><code>CHECK (target_value &gt; 0)</code></li></ul></div>
+<div class="relation"><p class="notation"><b>admin_staff</b>(<u>admin_id</u>, first_name, last_name, email, password_hash)</p><table class="schema"><thead><tr><th>Column</th><th>Type</th><th>Constraints</th></tr></thead><tbody><tr><td><code>admin_id</code></td><td>SERIAL</td><td>PRIMARY KEY</td></tr><tr><td><code>first_name</code></td><td>VARCHAR(50)</td><td>NOT NULL</td></tr><tr><td><code>last_name</code></td><td>VARCHAR(50)</td><td>NOT NULL</td></tr><tr><td><code>email</code></td><td>VARCHAR(120)</td><td>UNIQUE, NOT NULL</td></tr><tr><td><code>password_hash</code></td><td>VARCHAR(200)</td><td>NOT NULL</td></tr></tbody></table><ul class="constraints"><li><code>CHECK (email = lower(email))</code></li></ul></div>
+<div class="relation"><p class="notation"><b>bill</b>(<u>bill_id</u>, <i>member_id</i>, <i>issued_by</i>, issued_at, due_date, status)</p><table class="schema"><thead><tr><th>Column</th><th>Type</th><th>Constraints</th></tr></thead><tbody><tr><td><code>bill_id</code></td><td>SERIAL</td><td>PRIMARY KEY</td></tr><tr><td><code>member_id</code></td><td>INTEGER</td><td>FOREIGN KEY &rarr; member(member_id) ON DELETE RESTRICT, NOT NULL</td></tr><tr><td><code>issued_by</code></td><td>INTEGER</td><td>FOREIGN KEY &rarr; admin_staff(admin_id) ON DELETE RESTRICT, NOT NULL</td></tr><tr><td><code>issued_at</code></td><td>TIMESTAMP WITH TIME ZONE</td><td>NOT NULL, DEFAULT now()</td></tr><tr><td><code>due_date</code></td><td>DATE</td><td>NOT NULL</td></tr><tr><td><code>status</code></td><td>VARCHAR(15)</td><td>NOT NULL, DEFAULT &#x27;pending&#x27;</td></tr></tbody></table><ul class="constraints"><li><code>CHECK (status IN (&#x27;pending&#x27;, &#x27;partially_paid&#x27;, &#x27;paid&#x27;, &#x27;cancelled&#x27;))</code></li></ul></div>
+<div class="relation"><p class="notation"><b>bill_item</b>(<i><u>bill_id</u></i>, <u>line_no</u>, item_type, description, quantity, unit_price)</p><table class="schema"><thead><tr><th>Column</th><th>Type</th><th>Constraints</th></tr></thead><tbody><tr><td><code>bill_id</code></td><td>INTEGER</td><td>part of PRIMARY KEY, FOREIGN KEY &rarr; bill(bill_id) ON DELETE CASCADE</td></tr><tr><td><code>line_no</code></td><td>INTEGER</td><td>part of PRIMARY KEY</td></tr><tr><td><code>item_type</code></td><td>VARCHAR(15)</td><td>NOT NULL</td></tr><tr><td><code>description</code></td><td>VARCHAR(200)</td><td>NOT NULL</td></tr><tr><td><code>quantity</code></td><td>INTEGER</td><td>NOT NULL</td></tr><tr><td><code>unit_price</code></td><td>NUMERIC(8, 2)</td><td>NOT NULL</td></tr></tbody></table><ul class="constraints"><li><code>CHECK (item_type IN (&#x27;membership&#x27;, &#x27;pt_session&#x27;, &#x27;group_class&#x27;, &#x27;other&#x27;))</code></li><li><code>CHECK (quantity &gt; 0)</code></li><li><code>CHECK (unit_price &gt;= 0)</code></li></ul></div>
+<div class="relation"><p class="notation"><b>payment</b>(<u>payment_id</u>, <i>bill_id</i>, amount, method, paid_at)</p><table class="schema"><thead><tr><th>Column</th><th>Type</th><th>Constraints</th></tr></thead><tbody><tr><td><code>payment_id</code></td><td>SERIAL</td><td>PRIMARY KEY</td></tr><tr><td><code>bill_id</code></td><td>INTEGER</td><td>FOREIGN KEY &rarr; bill(bill_id) ON DELETE RESTRICT, NOT NULL</td></tr><tr><td><code>amount</code></td><td>NUMERIC(8, 2)</td><td>NOT NULL</td></tr><tr><td><code>method</code></td><td>VARCHAR(15)</td><td>NOT NULL</td></tr><tr><td><code>paid_at</code></td><td>TIMESTAMP WITH TIME ZONE</td><td>NOT NULL, DEFAULT now()</td></tr></tbody></table><ul class="constraints"><li><code>CHECK (amount &gt; 0)</code></li><li><code>CHECK (method IN (&#x27;cash&#x27;, &#x27;credit_card&#x27;, &#x27;debit_card&#x27;, &#x27;e_transfer&#x27;))</code></li></ul></div>
+
+<h3>3.3 Relational schema: scheduling (Person B)</h3>
+<div class="todo"><b>Person B:</b> these tables are generated from <code>models/scheduling.py</code>, so they update when you change the classes and rebuild. Review them, then delete this box.</div>
+<div class="relation"><p class="notation"><b>trainer</b>(<u>trainer_id</u>, first_name, last_name, email, password_hash, specialization, hourly_rate)</p><table class="schema"><thead><tr><th>Column</th><th>Type</th><th>Constraints</th></tr></thead><tbody><tr><td><code>trainer_id</code></td><td>SERIAL</td><td>PRIMARY KEY</td></tr><tr><td><code>first_name</code></td><td>VARCHAR(50)</td><td>NOT NULL</td></tr><tr><td><code>last_name</code></td><td>VARCHAR(50)</td><td>NOT NULL</td></tr><tr><td><code>email</code></td><td>VARCHAR(120)</td><td>UNIQUE, NOT NULL</td></tr><tr><td><code>password_hash</code></td><td>VARCHAR(200)</td><td>NOT NULL</td></tr><tr><td><code>specialization</code></td><td>VARCHAR(80)</td><td>nullable</td></tr><tr><td><code>hourly_rate</code></td><td>NUMERIC(6, 2)</td><td>NOT NULL</td></tr></tbody></table><ul class="constraints"><li><code>CHECK (email = lower(email))</code></li><li><code>CHECK (hourly_rate &gt;= 0)</code></li></ul></div>
+<div class="relation"><p class="notation"><b>trainer_availability</b>(<u>availability_id</u>, <i>trainer_id</i>, day_of_week, specific_date, start_time, end_time)</p><table class="schema"><thead><tr><th>Column</th><th>Type</th><th>Constraints</th></tr></thead><tbody><tr><td><code>availability_id</code></td><td>SERIAL</td><td>PRIMARY KEY</td></tr><tr><td><code>trainer_id</code></td><td>INTEGER</td><td>FOREIGN KEY &rarr; trainer(trainer_id) ON DELETE CASCADE, NOT NULL</td></tr><tr><td><code>day_of_week</code></td><td>SMALLINT</td><td>nullable</td></tr><tr><td><code>specific_date</code></td><td>DATE</td><td>nullable</td></tr><tr><td><code>start_time</code></td><td>TIME WITHOUT TIME ZONE</td><td>NOT NULL</td></tr><tr><td><code>end_time</code></td><td>TIME WITHOUT TIME ZONE</td><td>NOT NULL</td></tr></tbody></table><ul class="constraints"><li><code>CHECK (day_of_week BETWEEN 0 AND 6)</code></li><li><code>CHECK (end_time &gt; start_time)</code></li><li><code>CHECK ((day_of_week IS NOT NULL) &lt;&gt; (specific_date IS NOT NULL))</code></li></ul></div>
+<div class="relation"><p class="notation"><b>room</b>(<u>room_id</u>, name, capacity)</p><table class="schema"><thead><tr><th>Column</th><th>Type</th><th>Constraints</th></tr></thead><tbody><tr><td><code>room_id</code></td><td>SERIAL</td><td>PRIMARY KEY</td></tr><tr><td><code>name</code></td><td>VARCHAR(50)</td><td>UNIQUE, NOT NULL</td></tr><tr><td><code>capacity</code></td><td>INTEGER</td><td>NOT NULL</td></tr></tbody></table><ul class="constraints"><li><code>CHECK (capacity &gt; 0)</code></li></ul></div>
+<div class="relation"><p class="notation"><b>group_class</b>(<u>class_id</u>, name, <i>trainer_id</i>, <i>room_id</i>, start_time, end_time, capacity, fee, status)</p><table class="schema"><thead><tr><th>Column</th><th>Type</th><th>Constraints</th></tr></thead><tbody><tr><td><code>class_id</code></td><td>SERIAL</td><td>PRIMARY KEY</td></tr><tr><td><code>name</code></td><td>VARCHAR(80)</td><td>NOT NULL</td></tr><tr><td><code>trainer_id</code></td><td>INTEGER</td><td>FOREIGN KEY &rarr; trainer(trainer_id) ON DELETE RESTRICT, NOT NULL</td></tr><tr><td><code>room_id</code></td><td>INTEGER</td><td>FOREIGN KEY &rarr; room(room_id) ON DELETE RESTRICT, NOT NULL</td></tr><tr><td><code>start_time</code></td><td>TIMESTAMP WITH TIME ZONE</td><td>NOT NULL</td></tr><tr><td><code>end_time</code></td><td>TIMESTAMP WITH TIME ZONE</td><td>NOT NULL</td></tr><tr><td><code>capacity</code></td><td>INTEGER</td><td>NOT NULL</td></tr><tr><td><code>fee</code></td><td>NUMERIC(6, 2)</td><td>NOT NULL</td></tr><tr><td><code>status</code></td><td>VARCHAR(10)</td><td>NOT NULL, DEFAULT &#x27;scheduled&#x27;</td></tr></tbody></table><ul class="constraints"><li><code>CHECK (capacity &gt; 0)</code></li><li><code>CHECK (fee &gt;= 0)</code></li><li><code>CHECK (status IN (&#x27;scheduled&#x27;, &#x27;cancelled&#x27;))</code></li><li><code>CHECK (end_time &gt; start_time)</code></li></ul></div>
+<div class="relation"><p class="notation"><b>class_registration</b>(<i><u>member_id</u></i>, <i><u>class_id</u></i>, registered_at)</p><table class="schema"><thead><tr><th>Column</th><th>Type</th><th>Constraints</th></tr></thead><tbody><tr><td><code>member_id</code></td><td>INTEGER</td><td>part of PRIMARY KEY, FOREIGN KEY &rarr; member(member_id) ON DELETE CASCADE</td></tr><tr><td><code>class_id</code></td><td>INTEGER</td><td>part of PRIMARY KEY, FOREIGN KEY &rarr; group_class(class_id) ON DELETE CASCADE</td></tr><tr><td><code>registered_at</code></td><td>TIMESTAMP WITH TIME ZONE</td><td>NOT NULL, DEFAULT now()</td></tr></tbody></table></div>
+<div class="relation"><p class="notation"><b>pt_session</b>(<u>session_id</u>, <i>member_id</i>, <i>trainer_id</i>, <i>room_id</i>, start_time, end_time, status)</p><table class="schema"><thead><tr><th>Column</th><th>Type</th><th>Constraints</th></tr></thead><tbody><tr><td><code>session_id</code></td><td>SERIAL</td><td>PRIMARY KEY</td></tr><tr><td><code>member_id</code></td><td>INTEGER</td><td>FOREIGN KEY &rarr; member(member_id) ON DELETE CASCADE, NOT NULL</td></tr><tr><td><code>trainer_id</code></td><td>INTEGER</td><td>FOREIGN KEY &rarr; trainer(trainer_id) ON DELETE RESTRICT, NOT NULL</td></tr><tr><td><code>room_id</code></td><td>INTEGER</td><td>FOREIGN KEY &rarr; room(room_id) ON DELETE RESTRICT, NOT NULL</td></tr><tr><td><code>start_time</code></td><td>TIMESTAMP WITH TIME ZONE</td><td>NOT NULL</td></tr><tr><td><code>end_time</code></td><td>TIMESTAMP WITH TIME ZONE</td><td>NOT NULL</td></tr><tr><td><code>status</code></td><td>VARCHAR(10)</td><td>NOT NULL, DEFAULT &#x27;scheduled&#x27;</td></tr></tbody></table><ul class="constraints"><li><code>CHECK (status IN (&#x27;scheduled&#x27;, &#x27;completed&#x27;, &#x27;cancelled&#x27;))</code></li><li><code>CHECK (end_time &gt; start_time)</code></li></ul></div>
+
+<h3>3.4 Views, triggers and indexes</h3>
+<table>
+  <thead><tr><th>Object</th><th>Kind</th><th>Purpose</th></tr></thead>
+  <tbody>
+    <tr><td><code>member_latest_metric</code></td><td>View</td><td>The newest reading of each metric for each member (<code>SELECT DISTINCT ON</code> over <code>health_metric</code> joined to <code>metric_type</code>). Read by the dashboard and by goal progress.</td></tr>
+    <tr><td><code>bill_summary</code></td><td>View</td><td>Each bill with its total, amount paid and balance, from two aggregate subqueries joined to <code>bill</code>. Read by every billing screen and the financial report.</td></tr>
+    <tr><td><code>trg_payment_apply</code></td><td>Trigger, AFTER INSERT on <code>payment</code></td><td>Locks the bill, rejects a payment on a cancelled bill or one that would exceed the bill total, then sets the bill's status to <code>partially_paid</code> or <code>paid</code>.</td></tr>
+    <tr><td><code>trg_bill_item_guard</code></td><td>Trigger, BEFORE INSERT, UPDATE or DELETE on <code>bill_item</code></td><td>Rejects any change to the line items of a bill that is no longer pending, so the status set by the first trigger stays correct.</td></tr>
+    <tr><td><code>uq_fitness_goal_one_active_per_metric</code></td><td>Partial unique index</td><td>On <code>(member_id, metric_type_id) WHERE status = 'active'</code>: enforces one active goal per member per metric while allowing any number of past goals.</td></tr>
+    <tr><td><code>uq_health_metric_reading</code></td><td>Unique index</td><td>On <code>(member_id, metric_type_id, recorded_at)</code>: prevents duplicate readings, and its column order is exactly what <code>member_latest_metric</code> sorts by.</td></tr>
+    <tr><td colspan="3" class="todo"><b>Person B:</b> add the row for the scheduling index here.</td></tr>
+  </tbody>
+</table>
+
+<!-- ===================================================================== -->
+<h2>4. Normalization</h2>
+
+<p><b>1NF.</b> Every column holds one atomic value. Names are split into first and last name. Anything a member has many of (readings, goals, bills, registrations) is a row in its own table, not a repeated column or a list in a cell.</p>
+<p><b>2NF and 3NF.</b> A table is in 2NF when no non-key column depends on only part of a composite key, and in 3NF when no non-key column depends on another non-key column. The tables below list every functional dependency that holds. In each one the only determinants are candidate keys, so each table is in BCNF, which is stricter than 3NF.</p>
+
+<h3>4.1 Members and billing (Person A)</h3>
+<table>
+  <thead><tr><th>Table</th><th>Functional dependencies</th><th>Candidate keys</th><th>Why it is in 3NF</th></tr></thead>
+  <tbody>
+    <tr>
+      <td><code>membership_plan</code></td>
+      <td>plan_id &rarr; name, monthly_fee, description<br>name &rarr; plan_id</td>
+      <td>{plan_id}, {name}</td>
+      <td>Both determinants are candidate keys.</td>
+    </tr>
+    <tr>
+      <td><code>member</code></td>
+      <td>member_id &rarr; first_name, last_name, email, password_hash, date_of_birth, gender, phone, joined_at, plan_id<br>email &rarr; member_id</td>
+      <td>{member_id}, {email}</td>
+      <td>Both determinants are candidate keys. The plan's name and fee are not copied into <code>member</code>: that would add the transitive dependency member_id &rarr; plan_id &rarr; monthly_fee. They are reached through <code>plan_id</code>.</td>
+    </tr>
+    <tr>
+      <td><code>metric_type</code></td>
+      <td>metric_type_id &rarr; name, unit, min_value, max_value<br>name &rarr; metric_type_id</td>
+      <td>{metric_type_id}, {name}</td>
+      <td>Both determinants are candidate keys.</td>
+    </tr>
+    <tr>
+      <td><code>health_metric</code></td>
+      <td>metric_id &rarr; member_id, metric_type_id, value, recorded_at<br>member_id, metric_type_id, recorded_at &rarr; metric_id, value</td>
+      <td>{metric_id}, {member_id, metric_type_id, recorded_at}</td>
+      <td>Both determinants are candidate keys. The metric's name and unit depend on <code>metric_type_id</code> alone, which is only part of the composite key, so they are kept in <code>metric_type</code> and not repeated on every reading.</td>
+    </tr>
+    <tr>
+      <td><code>fitness_goal</code></td>
+      <td>goal_id &rarr; member_id, metric_type_id, start_value, target_value, target_date, status, created_at</td>
+      <td>{goal_id}</td>
+      <td>Single key, no other determinant. (member_id, metric_type_id) is not a key: a member can have several past goals for one metric. <code>start_value</code> is a fact fixed when the goal is created; progress is computed, not stored.</td>
+    </tr>
+    <tr>
+      <td><code>admin_staff</code></td>
+      <td>admin_id &rarr; first_name, last_name, email, password_hash<br>email &rarr; admin_id</td>
+      <td>{admin_id}, {email}</td>
+      <td>Both determinants are candidate keys.</td>
+    </tr>
+    <tr>
+      <td><code>bill</code></td>
+      <td>bill_id &rarr; member_id, issued_by, issued_at, due_date, status</td>
+      <td>{bill_id}</td>
+      <td>Single key, no other determinant. Total, amount paid and balance are not columns: they are derived in <code>bill_summary</code>. <code>status</code> depends only on <code>bill_id</code> and is kept in step with the payments by a trigger.</td>
+    </tr>
+    <tr>
+      <td><code>bill_item</code></td>
+      <td>bill_id, line_no &rarr; item_type, description, quantity, unit_price</td>
+      <td>{bill_id, line_no}</td>
+      <td>2NF: nothing depends on <code>bill_id</code> alone (the member and due date live in <code>bill</code>) or on <code>line_no</code> alone. 3NF: <code>unit_price</code> is the price charged on this line, not a function of <code>item_type</code> or <code>description</code>. The line total (quantity &times; unit_price) is not stored.</td>
+    </tr>
+    <tr>
+      <td><code>payment</code></td>
+      <td>payment_id &rarr; bill_id, amount, method, paid_at</td>
+      <td>{payment_id}</td>
+      <td>Single key, no other determinant. The paying member is reached through <code>bill_id</code>, not repeated.</td>
+    </tr>
+  </tbody>
+</table>
+
+<h3>4.2 Scheduling (Person B)</h3>
+<div class="todo"><b>Person B:</b> add the same table for <code>trainer</code>, <code>trainer_availability</code>, <code>room</code>, <code>group_class</code>, <code>class_registration</code> and <code>pt_session</code>: functional dependencies, candidate keys, and why each is in 3NF.</div>
+
+<h3>4.3 Redundancy that was designed out, and one deliberate copy</h3>
+<ul>
+  <li><b>Units and valid ranges</b> are stored once per metric in <code>metric_type</code>, not on each of a member's readings.</li>
+  <li><b>Plan fees</b> are stored once per plan, not on each member.</li>
+  <li><b>Totals, balances, latest readings and goal progress</b> are computed by views and queries, so they can never disagree with the rows they come from.</li>
+  <li><b>Deliberate copy:</b> <code>bill_item.unit_price</code> and <code>description</code> record what was charged at the time. This is a historical fact about the bill, not a duplicate of the current price: raising a plan's fee must not change bills already issued.</li>
+  <li><b>Similar columns, different entities:</b> <code>member</code>, <code>trainer</code> and <code>admin_staff</code> each have a name, email and password hash. No fact is stored twice, because each row describes a different account.</li>
+</ul>
+
+<!-- ===================================================================== -->
+<h2>5. ORM integration (bonus)</h2>
+
+<p>The project uses <b>SQLAlchemy 2</b> (declarative ORM) with the psycopg 3 driver. The schema is defined only by the entity classes in <code>models/</code>: there is no <code>DDL.sql</code> and no <code>DML.sql</code>. Running <code>python -m app.init_db</code> calls <code>Base.metadata.create_all()</code>, which issues <code>CREATE TABLE</code> for all 15 classes with their primary keys, foreign keys, UNIQUE and CHECK constraints and indexes. <code>app/seed.py</code> loads the sample data by building objects and linking them through their relationships. Every read and write in the application goes through a <code>Session</code>, using <code>select()</code> on the mapped classes; no service function contains SQL text.</p>
+
+<p>Relationships are declared on both sides with <code>relationship(back_populates=...)</code>: one-to-many (<code>Member.health_metrics</code>), many-to-one (<code>Bill.member</code>), and the many-to-many between Member and GroupClass through the association class <code>ClassRegistration</code>. Loading is chosen case by case. <code>Member.plan</code> and <code>FitnessGoal.metric_type</code> are eager (<code>lazy="joined"</code>) because they are always shown together; collections are lazy by default; and queries that need related rows request them with <code>joinedload</code> or <code>selectinload</code>, which avoids one extra query per row. The only raw SQL is in <code>models/db_objects.py</code>: two views and two triggers, which an ORM has no construct for. They are attached to metadata events, so <code>create_all()</code> still builds the whole database, and the views are mapped to read-only classes so that they too are queried through the ORM.</p>
+
+<p><b>Mapped classes.</b> Tables: MembershipPlan, Member, MetricType, HealthMetric, FitnessGoal, AdminStaff, Bill, BillItem, Payment, Trainer, TrainerAvailability, Room, GroupClass, ClassRegistration, PTSession. Views: MemberLatestMetric, BillSummary.</p>
+
+<h3>5.1 An entity class with constraints and relationships (<code>models/billing.py</code>)</h3>
+<pre>class BillItem(Base):
+    """A line on a bill. Weak entity: identified by its bill plus a line number."""
+
+    __tablename__ = "bill_item"
+    __table_args__ = (
+        CheckConstraint("quantity &gt; 0", name="quantity_positive"),
+        CheckConstraint("unit_price &gt;= 0", name="unit_price_non_negative"),
+        ...
+    )
+
+    bill_id: Mapped[int] = mapped_column(
+        ForeignKey("bill.bill_id", ondelete="CASCADE"), primary_key=True
+    )
+    line_no: Mapped[int] = mapped_column(primary_key=True, autoincrement=False)
+    item_type: Mapped[str] = mapped_column(String(15))
+    description: Mapped[str] = mapped_column(String(200))
+    quantity: Mapped[int] = mapped_column(default=1)
+    unit_price: Mapped[Decimal] = mapped_column(Numeric(8, 2))
+
+    bill: Mapped["Bill"] = relationship(back_populates="items")   # many-to-one
+
+# ...and the other side, on Bill:
+    items: Mapped[list["BillItem"]] = relationship(                # one-to-many
+        back_populates="bill", cascade="all, delete-orphan", order_by="BillItem.line_no"
+    )</pre>
+
+<h3>5.2 Insert through the ORM (<code>app/services/member_service.py</code>, User Registration)</h3>
+<pre>member = Member(
+    first_name=clean_name(first_name, "First name"),
+    last_name=clean_name(last_name, "Last name"),
+    email=ensure_email_available(session, email),
+    password_hash=hash_password(check_password(password)),
+    date_of_birth=clean_date_of_birth(date_of_birth),
+    gender=clean_gender(gender),
+    phone=clean_phone(phone),
+    plan_id=_plan_id_or_none(session, plan_id),
+)
+try:
+    with session.begin_nested():      # SAVEPOINT
+        session.add(member)
+        session.flush()               # INSERT INTO member ...
+except IntegrityError as exc:         # e.g. the UNIQUE constraint on email
+    raise ValidationError(explain_db_error(exc)) from exc</pre>
+
+<h3>5.3 Query with joins and eager loading (<code>member_service.get_dashboard</code>)</h3>
+<pre>past_class_count = session.execute(
+    select(func.count())
+    .select_from(ClassRegistration)
+    .join(GroupClass, GroupClass.class_id == ClassRegistration.class_id)
+    .where(
+        ClassRegistration.member_id == member_id,
+        GroupClass.end_time &lt; now,
+        GroupClass.status != "cancelled",
+    )
+).scalar_one()
+
+upcoming_sessions = list(
+    session.execute(
+        select(PTSession)
+        .options(joinedload(PTSession.trainer), joinedload(PTSession.room))
+        .where(
+            PTSession.member_id == member_id,
+            PTSession.start_time &gt;= now,
+            PTSession.status == "scheduled",
+        )
+        .order_by(PTSession.start_time)
+    ).scalars()
+)</pre>
+
+<h3>5.4 The ORM working with a trigger (<code>billing_service.record_payment</code>)</h3>
+<pre>payment = Payment(bill_id=bill_id, amount=paid, method=method)
+try:
+    with session.begin_nested():
+        session.add(payment)
+        session.flush()     # INSERT INTO payment ... the apply_payment trigger runs here
+except IntegrityError as exc:
+    raise ValidationError(explain_db_error(exc)) from exc
+session.refresh(bill)       # the trigger changed bill.status; reload the object</pre>
+
+</body>
+</html>
