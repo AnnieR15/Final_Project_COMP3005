@@ -31,7 +31,7 @@ from sqlalchemy.dialects import postgresql  # noqa: E402
 
 from models import Base  # noqa: E402
 
-# Which person documents which tables (matches the project plan).
+# Group the schema tables by application area.
 TABLES_A = [
     "membership_plan",
     "member",
@@ -462,26 +462,32 @@ BROWSERS = [
 
 
 def print_to_pdf(html_path: Path, pdf_path: Path) -> bool:
-    browser = next((b for b in BROWSERS if Path(b).exists()), None)
-    if browser is None:
-        return False
-    with tempfile.TemporaryDirectory() as profile:
-        subprocess.run(
-            [
-                browser,
-                "--headless=new",
-                "--disable-gpu",
-                "--no-pdf-header-footer",
-                f"--user-data-dir={profile}",
-                f"--print-to-pdf={pdf_path}",
-                html_path.as_uri(),
-            ],
-            check=True,
-            timeout=180,
-            stdout=subprocess.DEVNULL,
-            stderr=subprocess.DEVNULL,
-        )
-    return pdf_path.exists()
+    for browser in (path for path in BROWSERS if Path(path).is_file()):
+        with tempfile.TemporaryDirectory() as directory:
+            temp = Path(directory)
+            output = temp / "ERD.pdf"
+            try:
+                subprocess.run(
+                    [
+                        browser,
+                        "--headless=new",
+                        "--disable-gpu",
+                        "--no-pdf-header-footer",
+                        f"--user-data-dir={temp / 'profile'}",
+                        f"--print-to-pdf={output}",
+                        html_path.as_uri(),
+                    ],
+                    check=True,
+                    timeout=60,
+                    stdout=subprocess.DEVNULL,
+                    stderr=subprocess.DEVNULL,
+                )
+            except (OSError, subprocess.SubprocessError):
+                continue
+            if output.is_file():
+                pdf_path.write_bytes(output.read_bytes())
+                return True
+    return False
 
 
 def main() -> None:
@@ -511,7 +517,7 @@ def main() -> None:
     if print_to_pdf(html_path, DOCS / "ERD.pdf"):
         print("Wrote docs/ERD.pdf")
     else:
-        print("Edge/Chrome not found: open docs/ERD.html in a browser and print it to docs/ERD.pdf")
+        sys.exit("Could not print with Edge or Chrome. Open docs/ERD.html and print it to docs/ERD.pdf.")
 
 
 if __name__ == "__main__":

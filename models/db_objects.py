@@ -63,8 +63,8 @@ DECLARE
     v_total  NUMERIC;
     v_paid   NUMERIC;
 BEGIN
-    -- Lock the bill so two payments cannot be applied at the same moment.
-    SELECT status INTO v_status FROM bill WHERE bill_id = NEW.bill_id FOR UPDATE;
+    -- Serialize changes without blocking foreign keys that reference the bill.
+    SELECT status INTO v_status FROM bill WHERE bill_id = NEW.bill_id FOR NO KEY UPDATE;
 
     IF v_status = 'cancelled' THEN
         RAISE EXCEPTION 'Bill % is cancelled and cannot be paid', NEW.bill_id
@@ -113,7 +113,7 @@ BEGIN
         v_bill_id := NEW.bill_id;
     END IF;
 
-    SELECT status INTO v_status FROM bill WHERE bill_id = v_bill_id FOR UPDATE;
+    SELECT status INTO v_status FROM bill WHERE bill_id = v_bill_id FOR NO KEY UPDATE;
 
     IF v_status <> 'pending' THEN
         RAISE EXCEPTION 'Bill % is %: its line items can no longer be changed',
@@ -153,7 +153,7 @@ DROP_FUNCTIONS = (
 
 @event.listens_for(Base.metadata, "after_create")
 def _create_views_and_triggers(target, connection, **kw):
-    """Runs right after create_all() has created the tables."""
+    """Install or refresh the objects on every metadata create_all() run."""
     for statement in CREATE_STATEMENTS:
         # The driver reads % as a parameter marker, so literal % signs
         # (bill.status%TYPE, RAISE '... % ...') are doubled on the way through.

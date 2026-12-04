@@ -3,27 +3,29 @@
 COMP 3005 final project. A PostgreSQL-backed club management system with three
 roles (member, trainer, admin), built with **Python and the SQLAlchemy ORM**.
 
-**Demo video:** _TODO: add the unlisted YouTube/Vimeo link here before submitting._
+## Application operations
 
-## What is implemented
+| # | Operation | Role | What it does |
+|---|-----------|------|--------------|
+| 1 | User Registration | Member | Create an account with a unique email and personal details. |
+| 2 | Profile Management | Member | Update personal details, membership plan, and fitness goals. |
+| 3 | Health History | Member | Log time-stamped metrics and filter past readings. |
+| 4 | Dashboard | Member | See the latest metrics, active goals, class history, upcoming bookings, and balance due. |
+| 5 | Billing & Payment | Admin | Create bills and line items, record simulated payments, and view financial reports. |
+| 6 | Set Availability | Trainer | Add, edit, and remove weekly or date-specific availability windows. |
+| 7 | Schedule View | Trainer | View assigned personal training sessions and group classes in time order. |
+| 8 | Class Management | Admin | Create, update, and cancel classes with trainer, room, capacity, and fee. |
+| 9 | PT Session Scheduling | Member | Book, reschedule, and cancel personal training sessions. |
+| 10 | Group Class Registration | Member | Browse scheduled classes, check remaining spots, and register. |
 
-| # | Operation | Role | Status |
-|---|-----------|------|--------|
-| 1 | User Registration | Member | done |
-| 2 | Profile Management (details and fitness goals) | Member | done |
-| 3 | Health History | Member | done |
-| 4 | Dashboard | Member | done |
-| 5 | Billing & Payment | Admin | done |
-| 6 | Set Availability | Trainer | to do (Person B) |
-| 7 | Schedule View | Trainer | to do (Person B) |
-| 8 | Class Management (with room booking) | Admin | to do (Person B) |
-| 9 | PT Session Scheduling | Member | to do (Person B) |
-| 10 | Group Class Registration | Member | to do (Person B) |
+Bookings require an available trainer and a free room. The scheduler also
+checks member conflicts across classes and personal training, prevents classes
+from exceeding capacity, and preserves registrations when an admin updates a class.
 
-Database features: 15 tables, 2 views (`member_latest_metric`, `bill_summary`),
-2 triggers (`trg_payment_apply`, `trg_bill_item_guard`), a partial unique index
-(`uq_fitness_goal_one_active_per_metric`), plus CHECK, UNIQUE and foreign key
-constraints throughout. _TODO (Person B): the explicit index for scheduling lookups._
+The database has 15 tables, two views (`member_latest_metric`, `bill_summary`),
+two triggers (`trg_payment_apply`, `trg_bill_item_guard`), and indexes for
+schedule lookups and uniqueness rules. Its CHECK, UNIQUE, and foreign key
+constraints are documented in [the database report](docs/ERD.pdf).
 
 ## Project layout
 
@@ -49,7 +51,7 @@ app/
 tests/               pytest suite (runs against a separate test database)
 docs/
   ERD.pdf              ER diagram, relational mapping, normalization, ORM notes
-  er_diagram.svg       the ER diagram on its own (opens in any browser; good for the video)
+  er_diagram.svg       the standalone ER diagram
   report_source.html   the written sections of ERD.pdf; edit this, not ERD.html
   build_docs.py        rebuilds er_diagram.svg, ERD.html and ERD.pdf:  python docs/build_docs.py
 docker-compose.yml   PostgreSQL 16 for local development
@@ -59,40 +61,44 @@ docker-compose.yml   PostgreSQL 16 for local development
 
 Requirements: Python 3.10 or newer, and either Docker or a local PostgreSQL 14+.
 
-```bash
+```powershell
 # 1. Start PostgreSQL (listens on localhost:5433)
-docker compose up -d
+docker compose up -d --wait
 
 # 2. Install the Python packages
 python -m venv .venv
-.venv\Scripts\activate          # macOS/Linux: source .venv/bin/activate
-pip install -r requirements.txt
+.\.venv\Scripts\Activate.ps1
+python -m pip install -r requirements.txt
 
 # 3. Create the schema and load the sample data, both through the ORM
-python -m app.init_db --reset --seed
+python -m app.init_db --seed
 
 # 4. Start the application
 python -m app.main
 ```
 
-Not using Docker? Create a database yourself and point the app at it:
+On macOS or Linux, activate the environment with `source .venv/bin/activate`.
+
+With a local PostgreSQL installation, create a database and set `DATABASE_URL`
+before running `app.init_db`.
 
 ```bash
 # PowerShell:  $env:DATABASE_URL = "postgresql+psycopg://USER:PASSWORD@localhost:5432/DBNAME"
 export DATABASE_URL="postgresql+psycopg://USER:PASSWORD@localhost:5432/DBNAME"
 ```
 
-### Demo logins
+### Sample accounts
 
 | Role | Email | Password |
 |------|-------|----------|
-| Member | `jordan.lee@example.com` (also `amira.khan`, `chris.okafor`, `taylor.brooks`, `sofia.rossi`) | `member123` |
-| Trainer | `sam.trainer@example.com` (also `lena`, `diego`, `mei`) | `trainer123` |
-| Admin | `alice.admin@example.com` (also `omar`, `priya`) | `admin123` |
+| Member | `jordan.lee@example.com`, `sofia.rossi@example.com` | `member123` |
+| Trainer | `sam.trainer@example.com`, `lena.trainer@example.com` | `trainer123` |
+| Admin | `alice.admin@example.com` | `admin123` |
 
-`sofia.rossi` has no activity at all, which shows the dashboard's empty states.
-The sample classes and sessions are dated relative to today, so re-run step 3
-before recording the demo.
+Sofia's account shows the dashboard's empty states. Sample classes and sessions
+are dated relative to the day the sample data is loaded. Use
+`python -m app.init_db --reset --seed` to replace all data in the configured database.
+To add newly defined indexes to an existing schema, run `python -m app.init_db`.
 
 ### Seeing the SQL the ORM generates
 
@@ -107,11 +113,10 @@ SQL_ECHO=1 python -m app.main
 python -m pytest
 ```
 
-The tests create and use a separate database, `fitness_club_test`, on the same
-server, and roll back after every test (set `TEST_DATABASE_URL` to use another
-server). They cover the success and failure
-cases of operations 1 to 5, and they insert rows directly to prove that the
-constraints and triggers hold even when the application checks are bypassed.
+The tests create and reset a separate PostgreSQL database, `fitness_club_test`,
+and roll back after each test. Set `TEST_DATABASE_URL` to use a different
+dedicated test database. The suite covers authentication, member workflows,
+scheduling conflicts, capacity, and the billing constraints and triggers.
 
 ## Conventions
 

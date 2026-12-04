@@ -29,19 +29,14 @@
   .relation { break-inside: avoid; margin-bottom: 12px; }
   .notation { font-family: Consolas, "Courier New", monospace; font-size: 9.5pt; margin: 10px 0 3px; }
   .constraints { font-size: 9pt; margin: 0 0 4px; }
-  .todo { border: 1.5px dashed #b7791f; background: #fffaf0; padding: 8px 12px; margin: 8px 0; break-inside: avoid; }
-  .todo b { color: #8a5a0b; }
 </style>
 </head>
 <body>
 
 <h1>Health and Fitness Club Management System</h1>
 <p class="meta">COMP 3005 final project: ER model, ER-to-relational mapping, normalization, ORM notes</p>
-<p class="meta">Team of 2. Team members: <i>add both names and student numbers</i></p>
-<p class="meta">Demo video: <i>add the unlisted link before submitting</i></p>
+<p class="meta">Two-person project</p>
 <p class="meta">Generated {{BUILD_DATE}} from the ORM entity classes in <code>models/</code>.</p>
-
-<div class="todo"><b>Draft.</b> Sections 3.3 and 4.2 and one row of 3.4 cover the scheduling tables and are still to be reviewed or written by Person B. Each is marked with a box like this one. Remove this notice when they are done.</div>
 
 <h2>Contents</h2>
 <ol>
@@ -117,11 +112,11 @@
   <li><b>A GroupClass is one occurrence.</b> A class that repeats weekly is one row per week.</li>
   <li><b>Attendance is not tracked separately.</b> The dashboard's "past class count" counts the member's registrations for classes that have ended and were not cancelled.</li>
   <li><b>A PT session has exactly one member, one trainer and one room.</b></li>
-  <li><b>An availability window is either weekly</b> (a day of the week) <b>or one-off</b> (a specific date), never both.</li>
+  <li><b>Trainer availability is weekly or date-specific.</b> Each window uses local clock time. A booking fits within one window on the same local date. Bookings may touch at their endpoints. An availability edit preserves ongoing and future bookings.</li>
+  <li><b>Scheduling checks both kinds of booking.</b> Classes and personal sessions share rooms, trainers and member time. Class registrations are limited by capacity and retained if the class is cancelled for a historical record.</li>
   <li><b>Billing.</b> A bill's total is the sum of its line items and is never stored. Bills can be paid in instalments, but never beyond the balance. Line items are frozen once a payment exists. A bill can be cancelled only before any payment. Cancelled bills are kept for the record.</li>
   <li><b>Prices are copied onto the line item when it is billed</b> (from the plan's fee, the trainer's hourly rate or the class fee), so later price changes do not alter bills already issued.</li>
   <li><b>Payments are simulated.</b> No real payment gateway is involved.</li>
-  <li><b>Equipment maintenance is out of scope</b> for this team size.</li>
 </ol>
 
 <!-- ===================================================================== -->
@@ -142,12 +137,11 @@
 </table>
 <p>With the ORM, each rule is a line of Python. An entity is a class, an attribute is a <code>mapped_column</code>, a foreign key is <code>ForeignKey("table.column")</code>, and each relationship is declared on both classes with <code>relationship(back_populates=...)</code>. The many-to-many relationship is the association class <code>ClassRegistration</code>. Section 5 shows examples.</p>
 
-<h3>3.2 Relational schema: members and billing (Person A)</h3>
+<h3>3.2 Relational schema for members and billing</h3>
 <p>In the one-line form, <u>underlined</u> columns are the primary key and <i>italic</i> columns are foreign keys.</p>
 {{SCHEMA_A}}
 
-<h3>3.3 Relational schema: scheduling (Person B)</h3>
-<div class="todo"><b>Person B:</b> these tables are generated from <code>models/scheduling.py</code>, so they update when you change the classes and rebuild. Review them, then delete this box.</div>
+<h3>3.3 Relational schema for scheduling</h3>
 {{SCHEMA_B}}
 
 <h3>3.4 Views, triggers and indexes</h3>
@@ -160,9 +154,12 @@
     <tr><td><code>trg_bill_item_guard</code></td><td>Trigger, BEFORE INSERT, UPDATE or DELETE on <code>bill_item</code></td><td>Rejects any change to the line items of a bill that is no longer pending, so the status set by the first trigger stays correct.</td></tr>
     <tr><td><code>uq_fitness_goal_one_active_per_metric</code></td><td>Partial unique index</td><td>On <code>(member_id, metric_type_id) WHERE status = 'active'</code>: enforces one active goal per member per metric while allowing any number of past goals.</td></tr>
     <tr><td><code>uq_health_metric_reading</code></td><td>Unique index</td><td>On <code>(member_id, metric_type_id, recorded_at)</code>: prevents duplicate readings, and its column order is exactly what <code>member_latest_metric</code> sorts by.</td></tr>
-    <tr><td colspan="3" class="todo"><b>Person B:</b> add the row for the scheduling index here.</td></tr>
+    <tr><td><code>ix_group_class_trainer_start</code><br><code>ix_group_class_room_start</code></td><td>Composite indexes</td><td>Use the trainer or room as the first column and <code>start_time</code> as the second for class conflict checks and schedule queries.</td></tr>
+    <tr><td><code>ix_pt_session_trainer_start</code><br><code>ix_pt_session_room_start</code><br><code>ix_pt_session_member_start</code></td><td>Composite indexes</td><td>Support personal session lookups by trainer, room, or member and start time.</td></tr>
+    <tr><td><code>ix_trainer_availability_trainer_id</code><br><code>ix_class_registration_class_id</code></td><td>Single-column indexes</td><td>Support loading a trainer's availability and counting registrations for a class.</td></tr>
   </tbody>
 </table>
+<p>The scheduling services acquire row locks before checking capacity, availability, and overlapping reservations. Competing transactions for the same class, trainer, room, or member wait as needed, then make their checks against the committed schedule.</p>
 
 <!-- ===================================================================== -->
 <h2>4. Normalization</h2>
@@ -170,7 +167,7 @@
 <p><b>1NF.</b> Every column holds one atomic value. Names are split into first and last name. Anything a member has many of (readings, goals, bills, registrations) is a row in its own table, not a repeated column or a list in a cell.</p>
 <p><b>2NF and 3NF.</b> A table is in 2NF when no non-key column depends on only part of a composite key, and in 3NF when no non-key column depends on another non-key column. The tables below list every functional dependency that holds. In each one the only determinants are candidate keys, so each table is in BCNF, which is stricter than 3NF.</p>
 
-<h3>4.1 Members and billing (Person A)</h3>
+<h3>4.1 Members and billing</h3>
 <table>
   <thead><tr><th>Table</th><th>Functional dependencies</th><th>Candidate keys</th><th>Why it is in 3NF</th></tr></thead>
   <tbody>
@@ -231,8 +228,18 @@
   </tbody>
 </table>
 
-<h3>4.2 Scheduling (Person B)</h3>
-<div class="todo"><b>Person B:</b> add the same table for <code>trainer</code>, <code>trainer_availability</code>, <code>room</code>, <code>group_class</code>, <code>class_registration</code> and <code>pt_session</code>: functional dependencies, candidate keys, and why each is in 3NF.</div>
+<h3>4.2 Scheduling</h3>
+<table>
+  <thead><tr><th>Relation</th><th>Functional dependencies</th><th>Candidate keys</th><th>Why it is in 3NF</th></tr></thead>
+  <tbody>
+    <tr><td><code>trainer</code></td><td>trainer_id &rarr; first_name, last_name, email, password_hash, specialization, hourly_rate<br>email &rarr; trainer_id</td><td>{trainer_id}, {email}</td><td>Both determinants are candidate keys. The hourly rate describes the trainer.</td></tr>
+    <tr><td><code>trainer_availability</code></td><td>availability_id &rarr; trainer_id, day_of_week, specific_date, start_time, end_time</td><td>{availability_id}</td><td>Each window is determined by its ID. A date-specific window stores its date and leaves the weekday field empty.</td></tr>
+    <tr><td><code>room</code></td><td>room_id &rarr; name, capacity<br>name &rarr; room_id</td><td>{room_id}, {name}</td><td>Both determinants are candidate keys.</td></tr>
+    <tr><td><code>group_class</code></td><td>class_id &rarr; name, trainer_id, room_id, start_time, end_time, capacity, fee, status</td><td>{class_id}</td><td>Capacity and fee describe the class occurrence. Room capacity and trainer details are stored in their own relations.</td></tr>
+    <tr><td><code>class_registration</code></td><td>member_id, class_id &rarr; registered_at</td><td>{member_id, class_id}</td><td>The timestamp depends on the member and class together. Both IDs refer to the corresponding records.</td></tr>
+    <tr><td><code>pt_session</code></td><td>session_id &rarr; member_id, trainer_id, room_id, start_time, end_time, status</td><td>{session_id}</td><td>The interval and status describe the whole session. Member, trainer, and room details are reached through their foreign keys.</td></tr>
+  </tbody>
+</table>
 
 <h3>4.3 Redundancy that was designed out, and one deliberate copy</h3>
 <ul>

@@ -5,8 +5,7 @@ INSERT statements and their order.
     python -m app.seed                      fill an empty database
     python -m app.init_db --reset --seed    start again from scratch
 
-Dates are relative to today, so "upcoming" classes and sessions really are
-upcoming. Re-seed just before recording the demo.
+Sample class and session dates are relative to the day the data is loaded.
 """
 
 from datetime import date, datetime, time, timedelta, timezone
@@ -36,7 +35,7 @@ from models import (
     real_tables,
 )
 
-# Demo logins (also listed in the README).
+# Sample accounts (also listed in the README).
 MEMBER_PASSWORD = "member123"
 TRAINER_PASSWORD = "trainer123"
 ADMIN_PASSWORD = "admin123"
@@ -143,7 +142,7 @@ def seed() -> None:
             FitnessGoal(member=taylor, metric_type=weight, start_value=Decimal("95.0"), target_value=Decimal("90.0"), status="abandoned", created_at=ago(30)),
         ])
 
-        # --- Rooms and trainer availability (Person B's tables) -----------------
+        # --- Rooms and trainer availability -----------------------------------
         studio_a = Room(name="Studio A", capacity=20)
         studio_b = Room(name="Studio B", capacity=12)
         spin_room = Room(name="Spin Room", capacity=15)
@@ -163,7 +162,7 @@ def seed() -> None:
             )
         # A one-off interval on a specific date.
         mei.availabilities.append(
-            TrainerAvailability(specific_date=today + timedelta(days=10), start_time=time(10), end_time=time(14))
+            TrainerAvailability(specific_date=_next(SAT), start_time=time(10), end_time=time(14))
         )
 
         # --- Group classes and registrations ------------------------------------

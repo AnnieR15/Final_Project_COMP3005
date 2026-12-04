@@ -1,4 +1,4 @@
-"""Admin menu: billing (Person A) and class management (Person B)."""
+"""Admin menu for billing and class management."""
 
 from app.cli import billing_menu, scheduling_menu, ui
 

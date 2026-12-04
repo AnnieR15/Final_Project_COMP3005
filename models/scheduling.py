@@ -1,25 +1,4 @@
-"""Scheduling entities: Trainer, TrainerAvailability, Room, GroupClass,
-ClassRegistration and PTSession.
-
-OWNER: Person B (Scheduling).
-
-This is a first draft written with the shared foundation, because the member
-dashboard, the billing screens and the seed data already read these tables.
-Person B reviews it before the schema freeze and owns it afterwards.
-
-Contract with the rest of the app (tell Person A before changing these):
-  * group_class, class_registration and pt_session keep the columns
-    member_id, start_time, end_time and status under those names.
-  * trainer.hourly_rate and group_class.fee are read by billing.
-  * trainer.email and trainer.password_hash are read by the login screen.
-
-TODO(Person B):
-  * Add the project's explicit Index for the time-range lookups your conflict
-    checks run (for example on pt_session(trainer_id, start_time)).
-  * Decide how overlaps are prevented: checks in scheduling_service, and/or
-    PostgreSQL exclusion constraints on (trainer_id, time range) and
-    (room_id, time range).
-"""
+"""Trainers, availability, rooms, class registrations and PT bookings."""
 
 from datetime import date, datetime, time
 from decimal import Decimal
@@ -30,6 +9,7 @@ from sqlalchemy import (
     Date,
     DateTime,
     ForeignKey,
+    Index,
     Numeric,
     SmallInteger,
     String,
@@ -90,6 +70,7 @@ class TrainerAvailability(Base):
             "(day_of_week IS NOT NULL) <> (specific_date IS NOT NULL)",
             name="weekly_or_one_off",
         ),
+        Index("ix_trainer_availability_trainer_id", "trainer_id"),
     )
 
     availability_id: Mapped[int] = mapped_column(primary_key=True)
@@ -134,6 +115,8 @@ class GroupClass(Base):
         CheckConstraint("capacity > 0", name="capacity_positive"),
         CheckConstraint("fee >= 0", name="fee_non_negative"),
         CheckConstraint("status IN ('scheduled', 'cancelled')", name="status_valid"),
+        Index("ix_group_class_trainer_start", "trainer_id", "start_time"),
+        Index("ix_group_class_room_start", "room_id", "start_time"),
     )
 
     class_id: Mapped[int] = mapped_column(primary_key=True)
@@ -156,6 +139,10 @@ class GroupClass(Base):
         back_populates="group_class", cascade="all, delete-orphan", passive_deletes=True
     )
 
+    @property
+    def spots_left(self) -> int:
+        return max(0, self.capacity - len(self.registrations))
+
     def __repr__(self) -> str:
         return f"<GroupClass {self.class_id} {self.name!r} {self.start_time}>"
 
@@ -165,6 +152,7 @@ class ClassRegistration(Base):
     time of registration as its own attribute."""
 
     __tablename__ = "class_registration"
+    __table_args__ = (Index("ix_class_registration_class_id", "class_id"),)
 
     member_id: Mapped[int] = mapped_column(
         ForeignKey("member.member_id", ondelete="CASCADE"), primary_key=True
@@ -192,6 +180,9 @@ class PTSession(Base):
         CheckConstraint(
             "status IN ('scheduled', 'completed', 'cancelled')", name="status_valid"
         ),
+        Index("ix_pt_session_trainer_start", "trainer_id", "start_time"),
+        Index("ix_pt_session_room_start", "room_id", "start_time"),
+        Index("ix_pt_session_member_start", "member_id", "start_time"),
     )
 
     session_id: Mapped[int] = mapped_column(primary_key=True)

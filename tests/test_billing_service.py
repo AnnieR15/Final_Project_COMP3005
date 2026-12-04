@@ -130,6 +130,8 @@ def test_pt_session_item_rejects_other_members_cancelled_and_repeat_billing(
 
     mine = make_pt_session(member, now - timedelta(days=2))
     billing_service.add_pt_session_item(session, bill.bill_id, mine.session_id)
+    mine.start_time += timedelta(days=1)
+    mine.end_time += timedelta(days=1)
     second_bill = billing_service.create_bill(
         session, admin_id=admin.admin_id, member_id=member.member_id, due_date=DUE
     )
@@ -149,6 +151,22 @@ def test_class_item_requires_registration_and_uses_the_class_fee(
     register(member, group_class)
     item = billing_service.add_class_item(session, bill.bill_id, group_class.class_id)
     assert (item.item_type, item.unit_price) == ("group_class", Decimal("15.00"))
+
+
+def test_class_item_rejects_renamed_duplicates_and_cancelled_classes(
+    session, bill, member, make_class, register, now
+):
+    group_class = make_class(now + timedelta(days=1), name="Yoga")
+    register(member, group_class)
+    billing_service.add_class_item(session, bill.bill_id, group_class.class_id)
+
+    group_class.name = "Pilates"
+    with pytest.raises(ValidationError, match="already billed"):
+        billing_service.add_class_item(session, bill.bill_id, group_class.class_id)
+
+    group_class.status = "cancelled"
+    with pytest.raises(ValidationError, match="cancelled class cannot be billed"):
+        billing_service.add_class_item(session, bill.bill_id, group_class.class_id)
 
 
 def test_remove_line_item(session, bill):
@@ -312,6 +330,20 @@ def test_cancel_only_before_any_payment(session, bill, admin, member):
     with pytest.raises(ValidationError, match="has payments recorded"):
         billing_service.cancel_bill(session, paid.bill_id)
     assert paid.status == "partially_paid"
+
+
+def test_cancel_rechecks_bill_status_after_payment_trigger(session, bill):
+    add_charge(session, bill)
+    assert billing_service.check_cancellable(session, bill.bill_id).status == "pending"
+
+    session.add(Payment(bill_id=bill.bill_id, amount=Decimal("100.00"), method="cash"))
+    session.flush()
+    assert bill.status == "pending"  # The trigger did not update the loaded object.
+
+    with pytest.raises(ValidationError, match="has payments recorded"):
+        billing_service.cancel_bill(session, bill.bill_id)
+    assert bill.status == "paid"
+    assert totals(session, bill) == (100, 100, 0)
 
 
 # --- Listing and reporting --------------------------------------------------------------------------

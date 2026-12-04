@@ -16,8 +16,14 @@ from models import Base, real_tables
 
 
 def create_schema(engine: Engine) -> None:
-    """CREATE TABLE for every entity class, then the views and triggers."""
-    Base.metadata.create_all(engine, tables=real_tables())
+    """Create the schema and install any indexes added since its creation."""
+    tables = real_tables()
+    with engine.begin() as connection:
+        Base.metadata.create_all(connection, tables=tables)
+        # create_all skips indexes when the corresponding table already exists.
+        for table in tables:
+            for index in sorted(table.indexes, key=lambda item: item.name):
+                index.create(connection, checkfirst=True)
 
 
 def drop_schema(engine: Engine) -> None:

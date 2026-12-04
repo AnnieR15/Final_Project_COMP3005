@@ -61,7 +61,7 @@ def money(amount: Decimal) -> str:
 # ---------------------------------------------------------------------------
 
 
-def get_bill(session: Session, bill_id: int) -> Bill:
+def get_bill(session: Session, bill_id: int, *, lock: bool = False) -> Bill:
     """A bill with its member, line items and payments loaded up front."""
     bill = session.get(
         Bill,
@@ -71,6 +71,8 @@ def get_bill(session: Session, bill_id: int) -> Bill:
             selectinload(Bill.items),  # one-to-many: one extra SELECT ... IN
             selectinload(Bill.payments),
         ],
+        with_for_update={"key_share": True, "of": Bill} if lock else None,
+        populate_existing=lock,
     )
     if bill is None:
         raise ValidationError(f"Bill #{bill_id} does not exist.")
@@ -201,8 +203,13 @@ def add_membership_item(session: Session, bill_id: int, months: int = 1) -> Bill
     )
 
 
-def _ensure_not_billed(session: Session, bill: Bill, item_type: str, description: str) -> None:
-    """Stop the same session or class being charged to a member twice."""
+def _ensure_not_billed(session: Session, bill: Bill, item_type: str, description_prefix: str) -> None:
+    """Identify a booking by its ID even after its date or name changes."""
+    # Serialize booking charges for a member, including charges on separate bills.
+    session.execute(
+        select(Member.member_id).where(Member.member_id == bill.member_id)
+        .with_for_update(key_share=True)
+    ).scalar_one()
     earlier = session.execute(
         select(BillItem.bill_id)
         .join(Bill, Bill.bill_id == BillItem.bill_id)
@@ -210,7 +217,7 @@ def _ensure_not_billed(session: Session, bill: Bill, item_type: str, description
             Bill.member_id == bill.member_id,
             Bill.status != "cancelled",
             BillItem.item_type == item_type,
-            BillItem.description == description,
+            BillItem.description.startswith(description_prefix),
         )
     ).first()
     if earlier is not None:
@@ -228,11 +235,9 @@ def add_pt_session_item(session: Session, bill_id: int, session_id: int) -> Bill
         raise ValidationError("A cancelled session cannot be billed.")
 
     minutes = int((pt.end_time - pt.start_time).total_seconds() // 60)
-    description = (
-        f"PT session #{pt.session_id} with {pt.trainer.full_name}, "
-        f"{pt.start_time.astimezone():%Y-%m-%d} ({minutes} min)"
-    )
-    _ensure_not_billed(session, bill, "pt_session", description)
+    prefix = f"PT session #{pt.session_id} with "
+    description = f"{prefix}{pt.trainer.full_name}, {pt.start_time.astimezone():%Y-%m-%d} ({minutes} min)"
+    _ensure_not_billed(session, bill, "pt_session", prefix)
     return add_line_item(
         session,
         bill_id,
@@ -249,11 +254,11 @@ def add_class_item(session: Session, bill_id: int, class_id: int) -> BillItem:
     if registration is None:
         raise ValidationError(f"{bill.member.full_name} is not registered for class #{class_id}.")
     group_class: GroupClass = registration.group_class
-    description = (
-        f"Group class #{group_class.class_id} {group_class.name}, "
-        f"{group_class.start_time.astimezone():%Y-%m-%d}"
-    )
-    _ensure_not_billed(session, bill, "group_class", description)
+    if group_class.status == "cancelled":
+        raise ValidationError("A cancelled class cannot be billed.")
+    prefix = f"Group class #{group_class.class_id} "
+    description = f"{prefix}{group_class.name}, {group_class.start_time.astimezone():%Y-%m-%d}"
+    _ensure_not_billed(session, bill, "group_class", prefix)
     return add_line_item(
         session,
         bill_id,
@@ -352,9 +357,9 @@ def record_payment(session: Session, bill_id: int, *, amount, method: str) -> Pa
     return payment
 
 
-def check_cancellable(session: Session, bill_id: int) -> Bill:
+def check_cancellable(session: Session, bill_id: int, *, lock: bool = False) -> Bill:
     """A bill can be voided only before any payment has been made."""
-    bill = get_bill(session, bill_id)
+    bill = get_bill(session, bill_id, lock=lock)
     if bill.status == "cancelled":
         raise ValidationError(f"Bill #{bill_id} is already cancelled.")
     if bill.status != "pending":
@@ -366,7 +371,8 @@ def check_cancellable(session: Session, bill_id: int) -> Bill:
 
 def cancel_bill(session: Session, bill_id: int) -> Bill:
     """Void a bill. It is kept, with status 'cancelled', for the record."""
-    bill = check_cancellable(session, bill_id)
+    # The payment trigger takes the same lock before changing the status.
+    bill = check_cancellable(session, bill_id, lock=True)
     bill.status = "cancelled"
     session.flush()  # UPDATE bill SET status = 'cancelled' ...
     return bill

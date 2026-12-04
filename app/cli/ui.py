@@ -300,8 +300,6 @@ def run_action(action: Callable[[], None]) -> None:
         info("Cancelled. Nothing was changed.")
     except ValidationError as exc:
         error(str(exc))
-    except NotImplementedError as exc:
-        info(f"Not available yet. {exc}")
     except DBAPIError as exc:
         error(explain_db_error(exc))
 
