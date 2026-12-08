@@ -3,6 +3,8 @@
 COMP 3005 final project. A PostgreSQL-backed club management system with three
 roles (member, trainer, admin), built with **Python and the SQLAlchemy ORM**.
 
+demo video: https://youtu.be/s44KPwA5hJk
+
 ## Application operations
 
 | # | Operation | Role | What it does |
